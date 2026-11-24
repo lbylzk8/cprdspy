@@ -11,12 +11,12 @@ $$\frac{R}{r}=\frac{|OA|}{|OC|}\qquad(\text{大花瓣长}\,/\,\text{小花瓣长
 
 | 你问的 | 回答 | 详见 |
 |--------|------|------|
-| **瓣长公式 $R=2a$ 为什么？** | 花瓣是**两个等半径圆的交**，根 $O$ 和尖 $A$ 就是这两个圆的两个交点。等圆的两个交点一定关于"圆心连线"左右对称，所以圆心连线把 $OA$ 垂直平分，而 $|OM|=a$，故 $R=|OA|=2a$。$a=\sqrt{\rho^{2}-d_c^{2}/4}$ 只是直角三角形 $OMP$ 里的一次勾股。 | §1.3 |
-| **$d_c$ 到底是哪一段？** | 是**一片花瓣自己那两条弧的圆心之间**的距离 $|PQ|$，一条穿过花瓣中部、垂直于花瓣轴的**横线**。不是两瓣圆心 $C_1C_2$，不是花心圆半径。数值上 $d_c=2\rho-d$（$d$ 是拱宽），也可由 $R,d$ 反解：$d_c=(R^{2}-d^{2})/(2d)$。 | §1.2 |
-| **张角公式 $\theta_p=2\arctan(R/d_c)$ 为什么？** | 上切线 $\perp OP$，而轴夹在切线与 $OP$ 中间 ⟹ 半张角 $\theta_p/2$ 与 $\angle POM$ 互余；直角三角形 $OMP$ 里 $\angle OPM$ 也与 $\angle POM$ 互余 ⟹ $\theta_p/2=\angle OPM$。于是一次正切：$\tan\angle OPM=|OM|/|MP|=a/(d_c/2)=R/d_c$。 | §1.5 |
+| **瓣长公式 $R=2a$ 为什么？** | 花瓣是**两个等半径圆的交**，根 $O$ 和尖 $A$ 就是这两个圆的两个交点。等圆的两个交点一定关于"圆心连线"左右对称，所以圆心连线把 $OA$ 垂直平分，而 $\lvert OM\rvert=a$，故 $R=\lvert OA\rvert=2a$。$a=\sqrt{\rho^{2}-d_c^{2}/4}$ 只是直角三角形 $OMP$ 里的一次勾股。 | §1.3 |
+| **$d_c$ 到底是哪一段？** | 是**一片花瓣自己那两条弧的圆心之间**的距离 $\lvert PQ\rvert$，一条穿过花瓣中部、垂直于花瓣轴的**横线**。不是两瓣圆心 $C_1C_2$，不是花心圆半径。数值上 $d_c=2\rho-d$（$d$ 是拱宽），也可由 $R,d$ 反解：$d_c=(R^{2}-d^{2})/(2d)$。 | §1.2 |
+| **张角公式 $\theta_p=2\arctan(R/d_c)$ 为什么？** | 上切线 $\perp OP$，而轴夹在切线与 $OP$ 中间 ⟹ 半张角 $\theta_p/2$ 与 $\angle POM$ 互余；直角三角形 $OMP$ 里 $\angle OPM$ 也与 $\angle POM$ 互余 ⟹ $\theta_p/2=\angle OPM$。于是一次正切：$\tan\angle OPM=\lvert OM\rvert/\lvert MP\rvert=a/(d_c/2)=R/d_c$。 | §1.5 |
 | **三个"显然互化"的公式怎么来的？** | 一条都不显然，三个都只用到 $2\rho=d+d_c$ 和 $R^{2}=4\rho^{2}-d_c^{2}$ 这两个恒等式，加上一个圆周角定理。逐个证。 | §1.6 |
 | **用微积分了吗？** | **没有。** 证明只用了勾股、等圆对称、切线$\perp$半径、等腰三角形、圆周角定理、"投影 = 斜边 × cos 夹角"。积分只在最后做**数值验算**（算面积确认小花瓣真的是交集），不参与推导。 | §6 |
-| **初等几何为什么不容易看出来？** | 四个真正的坑：①"弧属于哪一侧的圆心"容易搞反；②"$R=2a$、$r=2|OM|$" 靠的是同一个不那么显眼的对称引理；③$R,r$ 是**长度**而 $\theta,\theta_p$ 是**角**，中间必须经一次"弦 $=2\rho\sin(\text{圆心角}/2)$"的翻译；④描述一片花瓣要**两个**数，随便挑的两个不一样，互化公式看着就像凭空冒出来。 | §7 |
+| **初等几何为什么不容易看出来？** | 四个真正的坑：①"弧属于哪一侧的圆心"容易搞反；②"$R=2a$、$r=2\lvert OM\rvert$" 靠的是同一个不那么显眼的对称引理；③$R,r$ 是**长度**而 $\theta,\theta_p$ 是**角**，中间必须经一次"弦 $=2\rho\sin(\text{圆心角}/2)$"的翻译；④描述一片花瓣要**两个**数，随便挑的两个不一样，互化公式看着就像凭空冒出来。 | §7 |
 | **能配图把 $C_1,C_2$ 标出来吗？** | 四张图重画了，$P,Q$（大瓣的两弧心）和 $C_1,C_2$（小瓣的两弧心）都标了实心点，外弧心 $C_1',C_2'$ 用空心点区分。 | 图 1–4 |
 
 ---
@@ -56,9 +56,9 @@ $$P=\Big(a,\,-\tfrac{d_c}{2}\Big),\qquad Q=\Big(a,\,+\tfrac{d_c}{2}\Big)$$
 | 符号 | 名字 | 是什么 |
 |------|------|--------|
 | $\rho$ | 弧半径 | 造花瓣的那个圆的半径 |
-| $d_c$ | **圆心距** | $|PQ|$：一片花瓣自己的两弧心之间 |
-| $a$ | 半瓣长 | $|OM|$，$M$ 是花瓣轴中点 |
-| $R=2a$ | 瓣长 | $|OA|$ |
+| $d_c$ | **圆心距** | $\lvert PQ\rvert$：一片花瓣自己的两弧心之间 |
+| $a$ | 半瓣长 | $\lvert OM\rvert$，$M$ 是花瓣轴中点 |
+| $R=2a$ | 瓣长 | $\lvert OA\rvert$ |
 | $\theta_p$ | 张角 | 根部（也等于尖端）两切线夹角 |
 | $d$ | 拱宽 | 花瓣最宽处那条弦，"对称弧最大距离" |
 
@@ -149,6 +149,7 @@ $$\boxed{\;\theta_p=2\arctan\frac{R}{d_c}\;}$$
 前面已经攒下两个**恒等式**，是全部互化的原料：
 
 $$2\rho=d+d_c\tag{I}$$
+
 $$R^{2}=4\rho^{2}-d_c^{2}\tag{II}$$
 
 **(1) $R^{2}=d^{2}+2d\,d_c$。** 把 (II) 因式分解，再用 (I)：
@@ -165,7 +166,9 @@ $$\angle WPA=\angle MPA$$
 
 直角三角形 $PMA$（直角在 $M$）的两条直角边是 $|PM|=\dfrac{d_c}{2}$ 与 $|MA|=a$；直角三角形 $PMO$ 的两条直角边是 $|PM|=\dfrac{d_c}{2}$ 与 $|MO|=a$。两边对应相等 ⟹ 两三角形全等 ⟹
 
-$$\angle WPA=\angle MPA=\angle MPO=\frac{\theta_p}{2}\qquad(\text{最后一次用了 §1.5})$$
+$$\angle WPA=\angle MPA=\angle MPO=\frac{\theta_p}{2}$$
+
+（最后一个等号就是 §1.5 证过的 $\theta_p/2=\angle OPM$——同一个角，顶点在 $P$，两边是 $PO$ 与 $PM$。）
 
 第二步，用圆周角定理。$W$、$A$、$O$ 三点**都在圆 $P$ 上**（$|PW|=|PA|=|PO|=\rho$），弦 $WA$ 所对的圆心角是 $\angle WPA$、圆周角是 $\angle WOA$（顶点 $O$ 在优弧上），于是
 
@@ -202,8 +205,9 @@ $$\text{圆 }P:\;y\le -\frac{d_c}{2}+\sqrt{\rho^{2}-(t-a)^{2}},\qquad
 
 按 §1.7 的"内外弧相反"规则，两条**内侧**弧的圆心是（$\mathrm{Rot}(\phi)$ 表示绕 $O$ 转 $\phi$）
 
-$$C_1=\mathrm{Rot}(-\gamma)\Big(a,\,-\tfrac{d_c}{2}\Big)\quad(\text{花瓣 1 的内弧心，在花瓣 1 轴的外侧})$$
-$$C_2=\mathrm{Rot}(+\gamma)\Big(a,\,+\tfrac{d_c}{2}\Big)\quad(\text{花瓣 2 的内弧心})$$
+$$C_1=\mathrm{Rot}(-\gamma)\Big(a,\,-\tfrac{d_c}{2}\Big),\qquad C_2=\mathrm{Rot}(+\gamma)\Big(a,\,+\tfrac{d_c}{2}\Big)$$
+
+$C_1$ 是花瓣 1 的内弧心（它落在花瓣 1 轴的外侧），$C_2$ 是花瓣 2 的内弧心。
 
 **小花瓣就是 $\mathrm{disk}(C_1)\cap\mathrm{disk}(C_2)$**，两圆半径仍是 $\rho$。另外两条外侧弧的圆心记作 $C_1',C_2'$，图 2 里用空心点，不参与本证明。
 
@@ -317,6 +321,7 @@ $$d_c=|V_iV_{i+1}|=2R_c\sin\frac{\pi}{n}$$
 于是
 
 $$a=\sqrt{R_c^{2}-R_c^{2}\sin^{2}\frac{\pi}{n}}=R_c\cos\frac{\pi}{n},\qquad R=2R_c\cos\frac{\pi}{n}$$
+
 $$\theta_p=2\arctan\frac{R}{d_c}=2\arctan\frac{\cos\frac{\pi}{n}}{\sin\frac{\pi}{n}}=2\Big(\frac{\pi}{2}-\frac{\pi}{n}\Big)=\pi-\frac{2\pi}{n}$$
 
 代入定理（$\gamma=\theta/2$）：
@@ -420,9 +425,9 @@ $n=8$ 那格核对一遍：$\dfrac{\cos(\pi/8)}{\cos(\pi/4)}=\dfrac{\sqrt{2+\sqr
 脚本：[`examples/petal_ratio_R_r.py`](../../examples/petal_ratio_R_r.py)
 配图脚本：[`examples/petal_ratio_proof_figs.py`](../../examples/petal_ratio_proof_figs.py)（`python examples/petal_ratio_proof_figs.py` 重生成图 1–4）
 
-1. **交点 vs 公式**：$\rho\in\{0.7,1.0,1.3\}\times d_c\in\{0.4,0.9,1.5,1.9\}\times\theta\in\{10°,25°,40°,60°\}$，40 组有效参数。直接解两内圆交点得到 $r$，与 $R\cos\frac{\theta}{2}-d_c\sin\frac{\theta}{2}$ 比较，**最大绝对误差 $4.4\times10^{-16}$**（机器精度）。另有 2 组 $\theta\ge\theta_p$，确实无小花瓣。
+1. **交点 vs 公式**：$\rho\in\{0.7,1.0,1.3\}\times d_c\in\{0.4,0.9,1.5,1.9\}\times\theta\in\{10^{\circ},25^{\circ},40^{\circ},60^{\circ}\}$，40 组有效参数。直接解两内圆交点得到 $r$，与 $R\cos\frac{\theta}{2}-d_c\sin\frac{\theta}{2}$ 比较，**最大绝对误差 $4.4\times10^{-16}$**（机器精度）。另有 2 组 $\theta\ge\theta_p$，确实无小花瓣。
 2. **三种写法互检**：圆心距式 / 张角式 / 拱宽式三者一致，误差 $\le3.3\times10^{-16}$。
-3. **张角定理**：5 组参数下 $\theta_s-(\theta_p-\theta)$ 误差 $\le2.2\times10^{-16}$；第 $k$ 邻居张角确实等差递减（$\theta_p=120°,\theta=20°$ 时 $k=1,2,3$ 得 $100°,80°,60°$）。
+3. **张角定理**：5 组参数下 $\theta_s-(\theta_p-\theta)$ 误差 $\le2.2\times10^{-16}$；第 $k$ 邻居张角确实等差递减（$\theta_p=120^{\circ},\theta=20^{\circ}$ 时 $k=1,2,3$ 得 $100^{\circ},80^{\circ},60^{\circ}$）。
 4. **n 花瓣闭式**：$n=5,6,7,8,9,10,12$ 全部与 $\cos\frac{\pi}{n}\big/\cos\frac{2\pi}{n}$ 吻合到 $10^{-16}$（$R/r=2.618034,1.732051,1.445042,1.306563,1.226682,1.175571,1.115355$）；任意 $\theta$ 时与 $\cos\frac{\pi}{n}\big/\cos(\frac{\pi}{n}+\frac{\theta}{2})$ 吻合。
 5. **"小花瓣 = 两花瓣真实交集"**：$1200\times1200$ 网格计数，7 组参数的对称差面积 $=0.000$（在网格分辨率下严格相等），确认小花瓣就是交集区域本身，不是近似。
 
@@ -433,5 +438,7 @@ $n=8$ 那格核对一遍：$\dfrac{\cos(\pi/8)}{\cos(\pi/4)}=\dfrac{\sqrt{2+\sqr
 > 花瓣 $=$ 两个等半径圆盘的交，所以**同一个对称引理管两件事**：$R=2a$、$r=2|OM|$。
 > 根部张角 $=2\arctan(R/d_c)$ 只用了"切线 $\perp$ 半径"和"直角三角形两锐角互余"两件事。
 > 相交瓣把张角**恰好减去轴夹角**：$\theta_s=\theta_p-\theta$；长度按半张角正弦同比缩小：
+>
 > $$\frac{R}{r}=\frac{\sin(\theta_p/2)}{\sin(\theta_s/2)}$$
+>
 > 对项目默认的 n 花瓣相邻两瓣，就是 $\dfrac{R}{r}=\dfrac{\cos(\theta/2)}{\cos\theta}$，$\theta=\dfrac{2\pi}{n}$。**全程没有微积分。**
