@@ -65,6 +65,27 @@ from .Flowers.flower import (
     oval_flower_a,
     oval_flower_a_fill,
 )
+# Flowers — 任意宽度花瓣/花、规整版、旋转步长版、统一填充版
+from .Flowers import (
+    resolve_petal_colors,
+    resolve_fill_colors,
+    large_first,
+    petal_any,
+    petal_any_fill,
+    flower_any,
+    flower_any_fill,
+    flowers_any,
+    flowers_any_fill,
+    flowers_reg,
+    flowers_any_reg,
+    flowers_rot,
+    flowers_any_rot,
+    flowers_fill,
+    flowers_reg_fill,
+    flowers_any_reg_fill,
+    flowers_rot_fill,
+    flowers_any_rot_fill,
+)
 from .Spirals.spiral import logSpiral, nSpiral, nSpirals, calla_petal, calla
 from .Waves.wave import (
     wave,
@@ -77,6 +98,31 @@ from .Waves.wave import (
     wave_geo_fill,
 )
 from .Stars.star import star, stars
+from .Cycloid import (
+    cycloid,
+    trochoid,
+    cycloid_ring,
+    cycliod_ring,
+    epicycloid,
+    hypocycloid,
+    torus,
+    torus_helix,
+    torus_knot,
+    torus_knot_link_count,
+    rodin_coil,
+    sphere_cycloid,
+    func,
+    fourier,
+    fourier_r,
+    fourier_epicycles,
+    fourier_copilot,
+    fourier_3d,
+    hyper_fourier,
+    fourier_coefficients,
+    fourier_reconstruct,
+    curvature_torsion,
+    plot_curvature,
+)
 
 # Move — 图形类（matplotlib 海龟绘图，统一 move_ 前缀）
 from .Move.move import (
@@ -273,6 +319,28 @@ __all__ = [
     "oval_flower_fill",
     "oval_flower_a",
     "oval_flower_a_fill",
+    # Flowers — 任意宽度花瓣/花
+    "resolve_petal_colors",
+    "resolve_fill_colors",
+    "large_first",
+    "petal_any",
+    "petal_any_fill",
+    "flower_any",
+    "flower_any_fill",
+    "flowers_any",
+    "flowers_any_fill",
+    # Flowers — 规整层间距版
+    "flowers_reg",
+    "flowers_any_reg",
+    # Flowers — 角度步长旋转版
+    "flowers_rot",
+    "flowers_any_rot",
+    # Flowers — 统一填充版
+    "flowers_fill",
+    "flowers_reg_fill",
+    "flowers_any_reg_fill",
+    "flowers_rot_fill",
+    "flowers_any_rot_fill",
     # Spirals
     "logSpiral",
     "nSpiral",
@@ -291,6 +359,30 @@ __all__ = [
     # Stars
     "star",
     "stars",
+    # Cycloid — 摆线 / 环面螺旋 / 傅里叶外摆线
+    "cycloid",
+    "trochoid",
+    "cycloid_ring",
+    "cycliod_ring",
+    "epicycloid",
+    "hypocycloid",
+    "torus",
+    "torus_helix",
+    "torus_knot",
+    "torus_knot_link_count",
+    "rodin_coil",
+    "sphere_cycloid",
+    "func",
+    "fourier",
+    "fourier_r",
+    "fourier_epicycles",
+    "fourier_copilot",
+    "fourier_3d",
+    "hyper_fourier",
+    "fourier_coefficients",
+    "fourier_reconstruct",
+    "curvature_torsion",
+    "plot_curvature",
     # Move（matplotlib 海龟绘图，统一 move_ 前缀）
     "move_MoveCanvas",
     "move_MoveScreenBase",

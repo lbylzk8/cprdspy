@@ -142,6 +142,40 @@ from .CPR_matplotlib.Flowers.flower import (
     oval_flower_a as oval_flower_a_mpl,
     oval_flower_a_fill as oval_flower_a_fill_mpl,
 )
+
+# 花朵模块 — 任意宽度花瓣/花（matplotlib）
+from .CPR_matplotlib.Flowers.flower_any import (
+    resolve_petal_colors,
+    resolve_fill_colors,
+    large_first,
+    petal_any as petal_any_mpl,
+    petal_any_fill as petal_any_fill_mpl,
+    flower_any as flower_any_mpl,
+    flower_any_fill as flower_any_fill_mpl,
+    flowers_any as flowers_any_mpl,
+    flowers_any_fill as flowers_any_fill_mpl,
+)
+
+# 花朵模块 — 规整层间距版（matplotlib）
+from .CPR_matplotlib.Flowers.flowers_reg import (
+    flowers_reg as flowers_reg_mpl,
+    flowers_any_reg as flowers_any_reg_mpl,
+)
+
+# 花朵模块 — 角度步长旋转版（matplotlib）
+from .CPR_matplotlib.Flowers.flowers_rot import (
+    flowers_rot as flowers_rot_mpl,
+    flowers_any_rot as flowers_any_rot_mpl,
+)
+
+# 花朵模块 — 统一填充版（matplotlib）
+from .CPR_matplotlib.Flowers.flower_fill import (
+    flowers_fill as flowers_fill_mpl,
+    flowers_reg_fill as flowers_reg_fill_mpl,
+    flowers_any_reg_fill as flowers_any_reg_fill_mpl,
+    flowers_rot_fill as flowers_rot_fill_mpl,
+    flowers_any_rot_fill as flowers_any_rot_fill_mpl,
+)
 from .CPR_matplotlib.Waves.wave import (
     wave as wave_mpl,
     wave_fill as wave_fill_mpl,
@@ -384,6 +418,28 @@ __all__ = [
     "oval_flower_fill_mpl",
     "oval_flower_a_mpl",
     "oval_flower_a_fill_mpl",
+    # 花朵模块 — 任意宽度花瓣/花 (matplotlib)
+    "resolve_petal_colors",
+    "resolve_fill_colors",
+    "large_first",
+    "petal_any_mpl",
+    "petal_any_fill_mpl",
+    "flower_any_mpl",
+    "flower_any_fill_mpl",
+    "flowers_any_mpl",
+    "flowers_any_fill_mpl",
+    # 花朵模块 — 规整层间距版 (matplotlib)
+    "flowers_reg_mpl",
+    "flowers_any_reg_mpl",
+    # 花朵模块 — 角度步长旋转版 (matplotlib)
+    "flowers_rot_mpl",
+    "flowers_any_rot_mpl",
+    # 花朵模块 — 统一填充版 (matplotlib)
+    "flowers_fill_mpl",
+    "flowers_reg_fill_mpl",
+    "flowers_any_reg_fill_mpl",
+    "flowers_rot_fill_mpl",
+    "flowers_any_rot_fill_mpl",
     # 星形模块 (matplotlib)
     "star_mpl",
     "stars_mpl",
@@ -398,4 +454,4 @@ __all__ = [
     "wave_geo_fill_mpl",
 ]
 # 版本信息
-__version__ = "0.3.0"
+__version__ = "0.3.5"
