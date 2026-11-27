@@ -129,6 +129,17 @@ class Rotor3D:
         e2: Tuple[float, float, float] = (0.0, 1.0, 0.0),
         center: Tuple[float, float, float] = (0.0, 0.0, 0.0),
     ):
+        for name, value in (
+            ("radius", radius),
+            ("frequency", frequency),
+            ("phase", phase),
+        ):
+            if np.ndim(value) != 0:
+                raise TypeError(
+                    f"Rotor3D 是单个运动原子，{name} 必须是标量。"
+                    "批量构造请用 rotor([r1, r2, ...], [f1, f2, ...], ...)，"
+                    "或把多个 Rotor3D 相加。"
+                )
         self.radius = float(radius)
         self.frequency = frequency
         self.phase = float(phase)
@@ -155,29 +166,25 @@ class Rotor3D:
         R(t) = center + r · [cos(ωt + φ) · e₁ + sin(ωt + φ) · e₂]
 
         参数:
-            t: 时间参数，标量或 numpy 数组
+            t: 时间参数，标量、列表或 numpy 数组
 
         返回:
             3D 向量（t 为标量时）或 3D 向量数组（t 为数组时）
         """
+        t = np.asarray(t, dtype=float)
         angle = self.frequency * t + self.phase
         cos_a = np.cos(angle)
         sin_a = np.sin(angle)
 
-        if np.isscalar(t):
-            # 标量输入
+        if t.ndim == 0:
             pos = self.radius * (cos_a * self.e1 + sin_a * self.e2)
             return pos + self.center
-        else:
-            # 数组输入
-            # cos_a, sin_a 形状: (N,)
-            # e1, e2 形状: (3,)
-            # 结果形状: (N, 3)
-            pos = self.radius * (
-                cos_a[:, np.newaxis] * self.e1[np.newaxis, :] +
-                sin_a[:, np.newaxis] * self.e2[np.newaxis, :]
-            )
-            return pos + self.center[np.newaxis, :]
+        # 结果形状: t.shape + (3,)
+        pos = self.radius * (
+            np.expand_dims(cos_a, -1) * self.e1 +
+            np.expand_dims(sin_a, -1) * self.e2
+        )
+        return pos + self.center
 
     def evaluate_xyz(self, t) -> Tuple:
         """
@@ -187,10 +194,9 @@ class Rotor3D:
             (x, y, z): 标量元组或 numpy 数组元组
         """
         pos = self.evaluate(t)
-        if np.isscalar(t):
+        if pos.ndim == 1:
             return pos[0], pos[1], pos[2]
-        else:
-            return pos[:, 0], pos[:, 1], pos[:, 2]
+        return pos[..., 0], pos[..., 1], pos[..., 2]
 
     def __call__(self, t):
         """快捷调用: rotor(t) == rotor.evaluate(t)"""
@@ -316,21 +322,34 @@ class Rotor3DComposition:
         在时刻 t 计算合成位置
 
         γ(t) = center + Σ R_k(t)
+
+        对所有 Rotor 一次性向量化求值。
         """
-        if np.isscalar(t):
-            result = sum(r.evaluate(t) for r in self.rotors)
-            return result + self.center
-        else:
-            result = sum(r.evaluate(t) for r in self.rotors)
-            return result + self.center[np.newaxis, :]
+        t = np.asarray(t, dtype=float)
+        scalar = t.ndim == 0
+        result = np.zeros(t.shape + (3,), dtype=float)
+        for r in self.rotors:
+            angle = r.frequency * t + r.phase
+            cos_a = np.cos(angle)
+            sin_a = np.sin(angle)
+            if scalar:
+                result = result + r.radius * (cos_a * r.e1 + sin_a * r.e2)
+            else:
+                result = result + r.radius * (
+                    np.expand_dims(cos_a, -1) * r.e1 +
+                    np.expand_dims(sin_a, -1) * r.e2
+                )
+        offset = self.center.copy()
+        for r in self.rotors:
+            offset = offset + r.center
+        return result + offset
 
     def evaluate_xyz(self, t):
         """在时刻 t 计算 (x, y, z) 坐标"""
         pos = self.evaluate(t)
-        if np.isscalar(t):
+        if pos.ndim == 1:
             return pos[0], pos[1], pos[2]
-        else:
-            return pos[:, 0], pos[:, 1], pos[:, 2]
+        return pos[..., 0], pos[..., 1], pos[..., 2]
 
     def __call__(self, t):
         """快捷调用"""
@@ -395,56 +414,18 @@ class Rotor3DComposition:
         """总半径"""
         return sum(r.radius for r in self.rotors)
 
-    def is_closed(self, tol=1e-8) -> bool:
-        """判断曲线是否闭合"""
-        freqs = [float(f) for f in self.frequencies()]
-        if len(freqs) <= 1:
-            return True
+    def is_closed(self, tol=None) -> bool:
+        """判断曲线是否闭合（委托 `motion.analysis.closure_period`，单一真相源）"""
+        from ..motion.analysis import closure_period
 
-        f0 = freqs[0]
-        if abs(f0) < tol:
-            f0 = next((f for f in freqs if abs(f) > tol), None)
-            if f0 is None:
-                return True
-
-        denoms = []
-        for f in freqs:
-            if abs(f) < tol:
-                continue
-            ratio = f / f0
-            frac = Fraction(ratio).limit_denominator(1000)
-            if abs(float(frac) - ratio) > tol:
-                return False
-            denoms.append(frac.denominator)
-
-        lcm_val = denoms[0]
-        for d in denoms[1:]:
-            lcm_val = lcm_val * d // np.gcd(lcm_val, d)
-        return lcm_val < 10000
+        rel = 1e-9 if tol is None else float(tol)
+        return closure_period(self.frequencies(), rel_tol=rel) is not None
 
     def period(self) -> Optional[float]:
-        """最小正周期"""
-        if not self.is_closed():
-            return None
-        freqs = [abs(float(f)) for f in self.frequencies() if abs(f) > 1e-10]
-        if not freqs:
-            return 2 * np.pi
+        """最小正周期（委托 `motion.closure_period`，精确分数运算）"""
+        from ..motion.analysis import closure_period
 
-        from math import gcd as int_gcd
-
-        def fraction_gcd(f1: Fraction, f2: Fraction) -> Fraction:
-            num = int_gcd(f1.numerator, f2.numerator)
-            den = (f1.denominator * f2.denominator) // int_gcd(
-                f1.denominator, f2.denominator
-            )
-            return Fraction(num, den)
-
-        fracs = [Fraction(f).limit_denominator(10000) for f in freqs]
-        g = fracs[0]
-        for f in fracs[1:]:
-            g = fraction_gcd(g, f)
-
-        return 2 * np.pi / float(g)
+        return closure_period(self.frequencies())
 
     # ---- 表示 ----
 

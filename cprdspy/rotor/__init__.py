@@ -24,18 +24,22 @@ CPR 理论的核心实现：用运动组合生成几何。
     无限 Rotor 级数 → 任意周期曲线的逼近。
 
 快速开始:
-    >>> from cprdspy.rotor import Rotor2D, rotor_plot
+    >>> from cprdspy.rotor import rotor, rotor_plot
     >>>
-    >>> # 2D 圆
-    >>> circle = Rotor2D(3, 1)
-    >>> rotor_plot(circle)
+    >>> # 2D：一个圆 / 多条谱线叠加
+    >>> circle = rotor(3, 1)
+    >>> flower = rotor([3, 1], [1, 7])
+    >>> rotor_plot(flower)
     >>>
-    >>> # 3D 曲线
-    >>> from cprdspy.rotor import Rotor3D, rotor_plot_3d
-    >>> curve3d = Rotor3D(3, 1, 0, [1,0,0], [0,1,0]) + Rotor3D(1, 5, 0, [0,1,0], [0,0,1])
+    >>> # 3D：列表 + 旋转平面，自动返回 Rotor3DComposition
+    >>> from cprdspy.rotor import rotor_plot_3d
+    >>> curve3d = rotor([3, 1], [1, 5], plane=["xy", "yz"])
     >>> rotor_plot_3d(curve3d)
     >>>
-    >>> # nD 曲线 (Clifford 代数)
+    >>> # 精确控制：Rotor2D / Rotor3D 仍是原子类型
+    >>> curve = Rotor2D(3, 1) + Rotor2D(1, 7)
+    >>>
+    >>> # nD 曲线 (Clifford 代数，可选依赖)
     >>> from cprdspy.rotor import RotorClifford
     >>> curve4d = RotorClifford(2, 1, 0, [1,0,0,0], [0,1,0,0], n_dim=4)
 
@@ -49,7 +53,24 @@ CPR 理论的核心实现：用运动组合生成几何。
 
 from .rotor2d import Rotor2D, RotorComposition
 from .rotor3d import Rotor3D, Rotor3DComposition
-from .rotor_clifford import RotorClifford, RotorCliffordComposition
+from .factory import rotor, rotor2d, rotor3d, rotor_from_spectrum
+
+# clifford 是可选依赖：缺失时 2D/3D 仍可正常使用
+try:
+    from .rotor_clifford import RotorClifford, RotorCliffordComposition
+    _HAS_CLIFFORD = True
+except ImportError:
+    _HAS_CLIFFORD = False
+
+
+def __getattr__(name):
+    if name in ("RotorClifford", "RotorCliffordComposition"):
+        raise ImportError(
+            f"{name} 需要可选依赖 clifford，请先安装：pip install clifford"
+        ) from None
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 from .trace import (
     trace,
     trace_nd,
@@ -79,15 +100,17 @@ from .plot3d import (
 )
 
 __all__ = [
+    # 统一构造器
+    "rotor",
+    "rotor2d",
+    "rotor3d",
+    "rotor_from_spectrum",
     # 2D 核心类
     "Rotor2D",
     "RotorComposition",
     # 3D 核心类
     "Rotor3D",
     "Rotor3DComposition",
-    # nD 核心类 (Clifford)
-    "RotorClifford",
-    "RotorCliffordComposition",
     # 2D 采样与分析
     "trace",
     "compute_velocity",
@@ -114,3 +137,10 @@ __all__ = [
     "rotor_plot_3d_mpl",
     "rotor_plot_3d_plotly",
 ]
+
+if _HAS_CLIFFORD:
+    __all__ += [
+        # nD 核心类 (Clifford)
+        "RotorClifford",
+        "RotorCliffordComposition",
+    ]

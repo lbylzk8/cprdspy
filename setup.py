@@ -11,7 +11,7 @@ def get_long_description():
 
 setup(
     name="cprdspy",
-    version="0.3.4",  # 版本号递增
+    version="0.3.5",  # 版本号递增
     packages=find_packages(include=["cprdspy", "cprdspy.*"]),
     include_package_data=True,
     install_requires=[
@@ -38,5 +38,6 @@ setup(
     extras_require={
         "dev": ["pytest>=7.0", "black>=22.0"],
         "test": ["pytest-cov>=3.0"],
+        "nd": ["clifford>=1.5"],
     },
 )

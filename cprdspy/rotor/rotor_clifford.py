@@ -372,56 +372,18 @@ class RotorCliffordComposition:
         """总半径"""
         return sum(r.radius for r in self.rotors)
 
-    def is_closed(self, tol=1e-8) -> bool:
-        """判断曲线是否闭合"""
-        freqs = [float(f) for f in self.frequencies()]
-        if len(freqs) <= 1:
-            return True
+    def is_closed(self, tol=None) -> bool:
+        """判断曲线是否闭合（委托 `motion.analysis.closure_period`，单一真相源）"""
+        from ..motion.analysis import closure_period
 
-        f0 = freqs[0]
-        if abs(f0) < tol:
-            f0 = next((f for f in freqs if abs(f) > tol), None)
-            if f0 is None:
-                return True
-
-        denoms = []
-        for f in freqs:
-            if abs(f) < tol:
-                continue
-            ratio = f / f0
-            frac = Fraction(ratio).limit_denominator(1000)
-            if abs(float(frac) - ratio) > tol:
-                return False
-            denoms.append(frac.denominator)
-
-        lcm_val = denoms[0]
-        for d in denoms[1:]:
-            lcm_val = lcm_val * d // np.gcd(lcm_val, d)
-        return lcm_val < 10000
+        rel = 1e-9 if tol is None else float(tol)
+        return closure_period(self.frequencies(), rel_tol=rel) is not None
 
     def period(self) -> Optional[float]:
-        """最小正周期"""
-        if not self.is_closed():
-            return None
-        freqs = [abs(float(f)) for f in self.frequencies() if abs(f) > 1e-10]
-        if not freqs:
-            return 2 * np.pi
+        """最小正周期（委托 `motion.closure_period`，精确分数运算）"""
+        from ..motion.analysis import closure_period
 
-        from math import gcd as int_gcd
-
-        def fraction_gcd(f1: Fraction, f2: Fraction) -> Fraction:
-            num = int_gcd(f1.numerator, f2.numerator)
-            den = (f1.denominator * f2.denominator) // int_gcd(
-                f1.denominator, f2.denominator
-            )
-            return Fraction(num, den)
-
-        fracs = [Fraction(f).limit_denominator(10000) for f in freqs]
-        g = fracs[0]
-        for f in fracs[1:]:
-            g = fraction_gcd(g, f)
-
-        return 2 * np.pi / float(g)
+        return closure_period(self.frequencies())
 
     # ---- 表示 ----
 

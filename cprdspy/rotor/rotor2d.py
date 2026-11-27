@@ -62,6 +62,17 @@ class Rotor2D:
         phase: float = 0.0,
         center: Tuple[float, float] = (0.0, 0.0),
     ):
+        for name, value in (
+            ("radius", radius),
+            ("frequency", frequency),
+            ("phase", phase),
+        ):
+            if np.ndim(value) != 0:
+                raise TypeError(
+                    f"Rotor2D 是单个运动原子，{name} 必须是标量。"
+                    "批量构造请用 rotor([r1, r2, ...], [f1, f2, ...], ...)，"
+                    "或把多个 Rotor2D 相加。"
+                )
         self.radius = float(radius)
         self.frequency = frequency
         self.phase = float(phase)
@@ -76,15 +87,16 @@ class Rotor2D:
         R(t) = center + r · e^{i(ωt + φ)}
 
         参数:
-            t: 时间参数，标量或 numpy 数组
+            t: 时间参数，标量、列表或 numpy 数组
 
         返回:
             复数标量（t 为标量时）或复数数组（t 为数组时）
         """
+        t = np.asarray(t, dtype=float)
         angle = self.frequency * t + self.phase
         z = self.radius * np.exp(1j * angle)
         if self.center != (0.0, 0.0):
-            z = z + self.center[0] + 1j * self.center[1]
+            z = z + (self.center[0] + 1j * self.center[1])
         return z
 
     def evaluate_xy(self, t) -> Tuple:
@@ -246,10 +258,18 @@ class RotorComposition:
         在时刻 t 计算合成位置
 
         γ(t) = center + Σ r_k · e^{i(ω_k · t + φ_k)}
+
+        对所有 Rotor 一次性向量化求值，适合上百项的 Fourier 型组合。
         """
-        result = sum(r.evaluate(t) for r in self.rotors)
-        if self.center != (0.0, 0.0):
-            result = result + self.center[0] + 1j * self.center[1]
+        t = np.asarray(t, dtype=float)
+        result = np.zeros(t.shape, dtype=complex)
+        for r in self.rotors:
+            angle = r.frequency * t + r.phase
+            result = result + r.radius * np.exp(1j * angle)
+        result = result + (self.center[0] + 1j * self.center[1])
+        for r in self.rotors:
+            if r.center != (0.0, 0.0):
+                result = result + (r.center[0] + 1j * r.center[1])
         return result
 
     def evaluate_xy(self, t):
@@ -343,7 +363,12 @@ class RotorComposition:
                 phase = np.angle(z)
                 new_rotors.append(Rotor2D(amp, w_orig, phase))
 
-        return RotorComposition(new_rotors, self.center)
+        # 逐项中心合并进组合中心，避免化简后整体位移
+        center = np.asarray(self.center, dtype=float) + sum(
+            (np.asarray(r.center, dtype=float) for r in self.rotors),
+            np.zeros(2),
+        )
+        return RotorComposition(new_rotors, center=tuple(center))
 
     def frequencies(self) -> List[float]:
         """所有频率值（去重）"""
@@ -368,74 +393,27 @@ class RotorComposition:
         """最大频率"""
         return max((r.frequency for r in self.rotors), default=0)
 
-    def is_closed(self, tol=1e-8) -> bool:
+    def is_closed(self, tol=None) -> bool:
         """
-        判断曲线是否闭合
+        判断曲线是否闭合（**委托 cprdspy.motion.analysis**，全库只有这一个真相源）
 
-        数学判据:
-            所有频率比为有理数 ⟺ 曲线闭合（周期运动）
-            存在无理频率比 ⟺ 曲线不闭合（准周期运动）
-
-        这直接对应你文档中的核心定理:
-            ω = p/q (有理) → 闭合轨道
-            ω = 无理数 → 稠密轨道 (Kronecker)
+        数学判据: 所有频率比互为有理数 ⟺ 闭合（Kronecker 流的闭包是一维环面）。
+        旧实现用 limit_denominator(1000) + lcm < 10000 的绝对阈值，
+        会把 7000.0000001（相对误差 1e-11）判成不闭合，也会把 π/2π 判错。
         """
-        freqs = [float(f) for f in self.frequencies()]
-        if len(freqs) <= 1:
-            return True
+        from ..motion.analysis import closure_period
 
-        f0 = freqs[0]
-        if abs(f0) < tol:
-            f0 = next((f for f in freqs if abs(f) > tol), None)
-            if f0 is None:
-                return True
-
-        denoms = []
-        for f in freqs:
-            if abs(f) < tol:
-                continue
-            ratio = f / f0
-            frac = Fraction(ratio).limit_denominator(1000)
-            if abs(float(frac) - ratio) > tol:
-                return False  # 无理比 → 不闭合
-            denoms.append(frac.denominator)
-
-        # 检查最小公倍数是否合理
-        lcm_val = denoms[0]
-        for d in denoms[1:]:
-            lcm_val = lcm_val * d // np.gcd(lcm_val, d)
-        return lcm_val < 10000
+        rel = 1e-9 if tol is None else float(tol)
+        return closure_period(self.frequencies(), rel_tol=rel) is not None
 
     def period(self) -> Optional[float]:
         """
-        最小正周期（仅在曲线闭合时有意义）
-
-        T = 2π / gcd(ω₁, ω₂, ..., ωₙ)
+        最小正周期（仅在闭合时有意义）：T = 2π/(ω_ref · gcd(ω/ω_ref))
+        同样委托 `motion.closure_period`，全程精确分数运算。
         """
-        if not self.is_closed():
-            return None
-        freqs = [abs(float(f)) for f in self.frequencies() if abs(f) > 1e-10]
-        if not freqs:
-            return 2 * np.pi
+        from ..motion.analysis import closure_period
 
-        # 用 Fraction 精确求 gcd
-        # gcd(a/b, c/d) = gcd(a,c) / lcm(b,d)
-        from math import gcd as int_gcd
-
-        def fraction_gcd(f1: Fraction, f2: Fraction) -> Fraction:
-            """两个分数的最大公约数"""
-            num = int_gcd(f1.numerator, f2.numerator)
-            den = (f1.denominator * f2.denominator) // int_gcd(
-                f1.denominator, f2.denominator
-            )
-            return Fraction(num, den)
-
-        fracs = [Fraction(f).limit_denominator(10000) for f in freqs]
-        g = fracs[0]
-        for f in fracs[1:]:
-            g = fraction_gcd(g, f)
-
-        return 2 * np.pi / float(g)
+        return closure_period(self.frequencies())
 
     # ---- 表示 ----
 

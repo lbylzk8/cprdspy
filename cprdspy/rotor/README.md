@@ -169,6 +169,78 @@ $$
 
 ## API 参考
 
+### 统一构造器 `rotor(...)`（推荐入口）
+
+`rotor()` 是 2D / 3D 共用的快捷构造器：**标量 → 单个 Rotor，序列 → Rotor 组合**，
+参数按 NumPy 广播规则对齐。它返回的仍然是 `Rotor2D` / `Rotor3D` /
+`RotorComposition` / `Rotor3DComposition`，可以直接交给 `trace()`、`rotor_plot()`。
+
+```python
+from cprdspy.rotor import rotor
+
+# 2D
+rotor(3, 1)                                    # Rotor2D：一个圆
+rotor([3, 1], [1, 7])                          # RotorComposition：外摆线
+rotor([3, 1, 0.5], [1, 7, 13], [0, 0.3, 1.1])  # 半径 / 频率 / 相位
+rotor([3, 1], [1, 7], center=(2, -1))          # 整体平移
+rotor([3, 1], [1, 7], center=2 - 1j)           # 2D 也可以直接写复数中心
+
+# 3D：给了 plane 或 3 维 center 就自动进入 3D
+rotor([3, 1], [1, 5], plane=["xy", "yz"])      # 两个不同平面上的圆周运动
+rotor([3, 1], [1, 5], dim=3)                   # 默认 xy 平面
+rotor(3, 1, plane="z")                         # 绕 z 轴（≡ xy 平面）
+```
+
+**参数**
+
+| 参数 | 说明 |
+|------|------|
+| `radius` | 半径，标量或序列（必填） |
+| `frequency` | 带符号角频率，标量或序列，默认 `1.0` |
+| `phase` | 初相位（弧度），标量或序列，默认 `0.0` |
+| `center` | `(x, y)` / `(x, y, z)` 为整体平移；坐标列表为逐 Rotor 中心 |
+| `plane` | 3D 旋转平面，见下表，默认 `"xy"` |
+| `dim` | `2` 或 `3`；省略时由 `plane` / `center` 推断 |
+
+**广播规则**：长度 1 的序列自动补齐；其余序列长度必须等于 Rotor 数量。
+例如 `rotor([3, 1, 0.5], 1)` 等价于三个频率都为 1 的 Rotor。
+
+**`plane` 的写法**
+
+| 写法 | 含义 |
+|------|------|
+| `"xy"` / `"yx"` | e1=x, e2=y（反序表示相反朝向） |
+| `"yz"` / `"zy"`、`"zx"` / `"xz"` | 同理 |
+| `"x"` / `"y"` / `"z"` | 以旋转轴命名，按右手定则（`"z"` ≡ `"xy"`） |
+| `[nx, ny, nz]` | 平面法向量；面内朝向取全局 x 轴（近平行时改用 y）在平面内的投影 |
+| 以上任意形式的列表 | 逐 Rotor 指定平面，可广播 |
+
+**center 的语义**：加法组合满足
+$\sum_k (c_k + R_k(t)) = (\sum_k c_k) + \sum_k R_k(t)$，
+因此逐 Rotor 中心只在求和后有意义，`rotor()` 会把它们合并进组合中心。
+
+**返回值**：全部为标量时返回单个 Rotor；出现任意序列参数时返回组合（即使长度为 1）。
+
+#### 显式变体与频谱往返
+
+```python
+from cprdspy.rotor import rotor2d, rotor3d, rotor_from_spectrum
+
+rotor2d([3, 1], [1, 7])                        # 强制 2D
+rotor3d([3, 1], [1, 5], plane=["xy", "yz"])    # 强制 3D
+
+curve = rotor([3, 1, 0.5], [1, -7, 13], [0.2, 0.5, 1.0])
+rebuilt = rotor_from_spectrum(curve.spectrum())  # (ω, r, φ) → Rotor 组合
+```
+
+`rotor_from_spectrum()` 与 `Composition.spectrum()` 互逆，是后续
+"FFT / SVG → Rotor 反编译"的最小闭环。
+
+> 注意：`Rotor2D(...)` / `Rotor3D(...)` 仍是**单个运动原子**，只接受标量参数；
+> 批量构造请用 `rotor([...], [...])`，或把多个 Rotor 相加。
+
+---
+
 ### 核心类
 
 #### `Rotor2D(radius, frequency, phase, center)`
@@ -555,28 +627,33 @@ rotor_plot_3d(curve, color_by='curvature')
 ### 安装
 
 ```bash
-# 确保已安装依赖
+# 2D / 3D 只需要 numpy
 pip install numpy matplotlib plotly
+
+# 可选：nD Clifford 旋转器
+pip install clifford
+# 或者安装 cprdspy 时带上 extras
+pip install "cprdspy[nd]"
 ```
 
 ### 基础示例
 
 ```python
-from cprdspy.rotor import Rotor2D, rotor_plot
+from cprdspy.rotor import rotor, rotor_plot
 
 # 1. 一个圆
-circle = Rotor2D(3, 1)
+circle = rotor(3, 1)
 rotor_plot(circle, title='Circle')
 
 # 2. 外摆线（两个 Rotor 叠加）
-epicycle = Rotor2D(3, 1) + Rotor2D(1, 7)
+epicycle = rotor([3, 1], [1, 7])
 rotor_plot(epicycle, title='Epicycle')
 
 # 3. 按曲率着色
 rotor_plot(epicycle, color_by='curvature', title='Curvature')
 
 # 4. 三个 Rotor 叠加
-curve = Rotor2D(5, 1) + Rotor2D(3, -2) + Rotor2D(1, 5)
+curve = rotor([5, 3, 1], [1, -2, 5])
 rotor_plot(curve, backend='plotly', title='3-Rotor')
 ```
 

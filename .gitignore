@@ -34,6 +34,7 @@ cprdspy/CPR_plotly1/test.ipynb
 cprdspy/CPR_plotly1/test_all.ipynb
 cprdspy/rotor/rotor_demo.ipynb
 cprdspy/rotor/rotor_3d_demo.html
+cprdspy/rotor/rotor_3rotor.html
 demo_3d_plotly.html
 examples/cprdspy_gallery.ipynb
 
