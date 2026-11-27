@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cprds.js · 数学艺术的 Web 工具箱</title>
+<style>
+  :root {
+    --bg: #07070d;
+    --panel: #0e0f19;
+    --line: #202236;
+    --pink: #ff6bcb;
+    --cyan: #00d4ff;
+    --purple: #7b2ff7;
+    --green: #7bff7b;
+    --text: #e8e8f2;
+    --muted: #8b8fa3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  header.top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    height: 62px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 26px;
+    background: rgba(8, 8, 15, 0.72); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(32, 34, 54, 0.6);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.03em; }
+  .brand .logo {
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 0 20px rgba(255, 107, 203, 0.55); font-size: 16px;
+  }
+  .brand small { color: var(--muted); font-weight: 400; font-size: 0.7rem; letter-spacing: 0.14em; }
+  nav.top-links { display: flex; gap: 20px; font-size: 0.84rem; color: var(--muted); }
+  nav.top-links a:hover { color: var(--cyan); }
+
+  .hero { position: relative; height: 92vh; min-height: 560px; overflow: hidden; }
+  #heroCanvasBox { position: absolute; inset: 0; z-index: 0; }
+  #heroCanvasBox canvas { width: 100%; height: 100%; display: block; }
+  .hero::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(123, 47, 247, 0.1), transparent 55%),
+      linear-gradient(180deg, rgba(7, 7, 13, 0.55) 0%, rgba(7, 7, 13, 0.15) 42%, var(--bg) 96%);
+  }
+  .hero-inner {
+    position: relative; z-index: 2; height: 100%;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 clamp(24px, 8vw, 120px);
+    pointer-events: none;
+  }
+  .hero-inner > * { pointer-events: auto; }
+  .eyebrow {
+    font-size: 0.74rem; letter-spacing: 0.26em; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 18px;
+  }
+  h1.hero-title {
+    margin: 0; font-size: clamp(2.4rem, 6.2vw, 4.6rem); line-height: 1.06;
+    font-weight: 800; letter-spacing: -0.01em; max-width: 900px;
+  }
+  h1.hero-title .grad {
+    background: linear-gradient(92deg, var(--pink), var(--purple) 42%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-sub {
+    margin: 22px 0 0; max-width: 620px; color: #a6a9bc;
+    font-size: clamp(0.9rem, 1.5vw, 1.05rem); line-height: 1.85;
+  }
+  .hero-sub code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.86em;
+    color: var(--cyan); background: rgba(0, 212, 255, 0.08);
+    border: 1px solid rgba(0, 212, 255, 0.16); border-radius: 6px; padding: 2px 7px;
+  }
+  .cta { display: flex; gap: 14px; margin-top: 34px; flex-wrap: wrap; }
+  .btn {
+    font: inherit; font-size: 0.88rem; font-weight: 600;
+    padding: 12px 22px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: rgba(18, 18, 30, 0.7);
+    color: var(--text); transition: 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: rgba(255, 107, 203, 0.55); }
+  .btn.primary {
+    border: 0; color: #0b0b12;
+    background: linear-gradient(135deg, var(--pink), var(--purple) 72%);
+    box-shadow: 0 8px 30px rgba(255, 107, 203, 0.32);
+  }
+  .btn.ghost { color: var(--muted); }
+
+  section.features {
+    position: relative; z-index: 3;
+    max-width: 1280px; margin: -40px auto 0; padding: 0 26px 30px;
+  }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 22px; }
+  .section-head h2 {
+    margin: 0; font-size: 1.25rem; letter-spacing: 0.02em;
+  }
+  .section-head span { color: var(--muted); font-size: 0.78rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+  .card {
+    background: linear-gradient(165deg, #10111d, #0a0b13);
+    border: 1px solid var(--line); border-radius: 18px;
+    padding: 22px 20px;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(123, 47, 247, 0.45);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.4), 0 0 24px rgba(123, 47, 247, 0.12);
+  }
+  .card .icon {
+    display: grid; place-items: center; width: 40px; height: 40px;
+    border-radius: 12px; margin-bottom: 14px; font-size: 19px;
+    background: rgba(123, 47, 247, 0.12);
+    border: 1px solid rgba(123, 47, 247, 0.3);
+  }
+  .card h3 { margin: 0 0 8px; font-size: 0.98rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.79rem; line-height: 1.75; }
+  .card code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.72rem;
+    color: var(--cyan);
+  }
+
+  section.code {
+    max-width: 1280px; margin: 40px auto 0; padding: 0 26px 80px;
+  }
+  pre {
+    margin: 0; padding: 22px 24px; overflow-x: auto;
+    background: #0b0c15; border: 1px solid var(--line); border-radius: 16px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.8rem; line-height: 1.85; color: #c9cde0;
+  }
+  pre .c { color: #5d6075; }
+  pre .k { color: var(--purple); filter: brightness(1.7); }
+  pre .s { color: var(--green); }
+  pre .f { color: var(--cyan); }
+  pre .n { color: var(--pink); }
+  footer {
+    border-top: 1px solid var(--line); padding: 26px;
+    text-align: center; color: #5d6075; font-size: 0.75rem;
+  }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--pink); }
+
+  @media (max-width: 720px) {
+    .hero { height: 88vh; }
+    nav.top-links { gap: 12px; font-size: 0.76rem; }
+    section.features { margin-top: -20px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html">
+    <span class="logo">✿</span> cprds.js <small>MATHEMATICAL ART</small>
+  </a>
+  <nav class="top-links">
+    <a href="./gallery.html">画廊</a>
+    <a href="./fourier-flower.html">傅里叶花</a>
+    <a href="./three-garden.html">3D 花园</a>
+    <a href="./standalone.html">单文件</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div id="heroCanvasBox"><canvas id="heroCanvas"></canvas></div>
+  <div class="hero-inner">
+    <div class="eyebrow">Circle · Point · Round</div>
+    <h1 class="hero-title">把圆与点的几何，<br><span class="grad">写成可以在浏览器里跳舞的诗。</span></h1>
+    <p class="hero-sub">
+      <code>cprds.js</code> 是 cprdspy 的 JavaScript 实现：花朵、螺线、波形、星形、傅里叶本轮……
+      返回可组合的场景图，自带 Canvas 2D 渲染、动画、SVG 导出与 three.js 适配。
+      零依赖、零构建即可在页面里使用。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./fourier-flower.html">进入傅里叶花</a>
+      <a class="btn" href="./gallery.html">浏览画廊</a>
+      <a class="btn ghost" href="./three-garden.html">三维花园 →</a>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="section-head">
+    <h2>库的骨架</h2>
+    <span>geometry → scene graph → renderer</span>
+  </div>
+  <div class="cards">
+    <article class="card">
+      <div class="icon">✿</div>
+      <h3>几何层</h3>
+      <p>
+        <code>flower</code> <code>flowers</code> <code>star</code> <code>calla</code>
+        <code>nSpiral</code> <code>wave</code> <code>nDots</code> …… 对齐
+        CPR_matplotlib 的全部几何实现，支持位置参数与选项对象两种调用。
+      </p>
+    </article>
+    <article class="card">
+      <div class="icon">∿</div>
+      <h3>傅里叶层</h3>
+      <p>
+        花瓣轮廓追踪、复数 DFT、本轮链条、极坐标 / 笛卡尔 / 复数花瓣，
+        以及 <code>EpicyclePlayer</code> 播放器。N 重对称会自然浮现 k ≡ 1 (mod N)。
+      </p>
+    </article>
+    <article class="card">
+      <div class="icon">◐</div>
+      <h3>渲染层</h3>
+      <p>
+        <code>CanvasViewer</code> 自动适配 DPR、等比取景、缩放平移；
+        <code>toSVG</code> 导出矢量图；所有场景都是纯数据，可交给任意后端。
+      </p>
+    </article>
+    <article class="card">
+      <div class="icon">↻</div>
+      <h3>动画层</h3>
+      <p>
+        内置零依赖 <code>Ticker</code> / <code>Tween</code> / <code>Timeline</code> 与
+        30+ 缓动函数。每个 Viewer 共用同一帧循环，多画布互不抢占。
+      </p>
+    </article>
+    <article class="card">
+      <div class="icon">◇</div>
+      <h3>3D 适配</h3>
+      <p>
+        <code>toThreeObject(scene, THREE)</code> 把同一场景变成
+        <code>LineLoop</code> / <code>Line</code>；<code>fourier3D()</code>
+        生成空间曲线。three.js 是可选依赖。
+      </p>
+    </article>
+    <article class="card">
+      <div class="icon">♪</div>
+      <h3>声音</h3>
+      <p>
+        <code>SpectrumSynth</code> 把 DFT 分量映射为正弦声部：
+        频率 = 基频 × 2^(k/12)。花朵的形状，真的可以听。
+      </p>
+    </article>
+  </div>
+</section>
+
+<section class="code">
+  <div class="section-head">
+    <h2>三行画一朵花</h2>
+    <span>ES Module · 也可用 &lt;script src="dist/cprds.js"&gt;</span>
+  </div>
+<pre><code><span class="c">// 1. 导入（npm / 本地源码 / dist 单文件均可）</span>
+<span class="k">import</span> * <span class="k">as</span> cprds <span class="k">from</span> <span class="s">'cprds'</span>;
+
+<span class="c">// 2. 几何数据 + 自动取景的 Canvas</span>
+<span class="k">const</span> viewer = <span class="k">new</span> cprds.<span class="f">CanvasViewer</span>(<span class="s">'#stage'</span>, { background: <span class="s">'#0b0b12'</span> });
+viewer.<span class="f">render</span>(cprds.<span class="f">flowersFill</span>(<span class="n">1</span>, <span class="n">0.9</span>, { n: <span class="n">4</span>, ratio: <span class="n">0.68</span>, M: <span class="n">3</span>, N: <span class="n">10</span> }));
+
+<span class="c">// 3. 让场景呼吸，或把花朵的轮廓变成声音</span>
+cprds.<span class="f">tween</span>({ from: <span class="n">0</span>, to: Math.PI * <span class="n">2</span>, duration: <span class="n">9000</span>, loop: <span class="k">true</span>,
+  onUpdate: (v) =&gt; { scene.transform.rotation = v; } });
+
+<span class="k">const</span> outline = cprds.<span class="f">petalTraceOutline</span>(cprds.<span class="f">genAllArcs</span>({ R: <span class="n">1</span>, r: <span class="n">1</span>, n: <span class="n">4</span>, N: <span class="n">12</span> }), <span class="n">72</span>);
+<span class="k">const</span> synth = <span class="k">new</span> cprds.<span class="f">SpectrumSynth</span>();
+synth.<span class="f">play</span>(cprds.<span class="f">dft</span>(outline), <span class="n">220</span>);</code></pre>
+</section>
+
+<footer>
+  cprds.js v0.1.0 · MIT · 由 cprdspy 的几何宇宙驱动 ·
+  <a href="./gallery.html">画廊</a> ·
+  <a href="./fourier-flower.html">傅里叶花</a> ·
+  <a href="./three-garden.html">3D 花园</a>
+</footer>
+
+<script type="module">
+import * as cprds from '../src/index.js';
+
+const viewer = new cprds.CanvasViewer('#heroCanvas', {
+  background: null,
+  padding: 0.24,
+  interaction: false,
+});
+
+const ringA = cprds.flowers(1, 0.9, {
+  n: 4, ratio: 0.74, M: 3, N: 9,
+  colors: ['rgba(255,107,203,0.55)', 'rgba(123,47,247,0.5)', 'rgba(0,212,255,0.45)'],
+  linewidth: 1.1,
+});
+const ringB = cprds.flower(1.7, 1.7, {
+  n: 5, N: 18, color: 'rgba(0,212,255,0.18)', linewidth: 0.8,
+});
+const mandala = cprds.fourierComplexFlower({
+  n_petals: 6,
+  coeffs: cprds.complexFlowerPreset('lotus', 6),
+  points: 2400,
+  color: 'rgba(255,107,203,0.5)',
+  linewidth: 1,
+});
+
+const scene = cprds.groupOf(ringB, ringA, mandala);
+viewer.render(scene);
+
+viewer.play((t) => {
+  ringA.transform.rotation = t * 0.16;
+  ringB.transform.rotation = -t * 0.06;
+  mandala.transform.rotation = t * 0.1;
+  mandala.transform.scaleX = 1 + Math.sin(t * 0.8) * 0.035;
+  mandala.transform.scaleY = 1 + Math.cos(t * 0.8) * 0.035;
+  return scene;
+});
+</script>
+</body>
+</html>

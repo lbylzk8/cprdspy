@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画廊 · cprds.js</title>
+<style>
+  :root {
+    --bg: #07070d;
+    --card: #0d0e18;
+    --line: #202236;
+    --pink: #ff6bcb;
+    --cyan: #00d4ff;
+    --purple: #7b2ff7;
+    --text: #e8e8f2;
+    --muted: #8b8fa3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px; padding: 0 26px;
+    background: rgba(9, 9, 16, 0.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .brand .logo {
+    display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 9px; font-size: 15px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 0 16px rgba(255, 107, 203, 0.45);
+  }
+  .brand small { color: var(--muted); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.1em; }
+  nav { display: flex; gap: 20px; font-size: 0.84rem; color: var(--muted); }
+  nav a:hover { color: var(--cyan); }
+
+  .intro { padding: 58px 26px 30px; max-width: 1400px; margin: 0 auto; }
+  .intro h1 {
+    margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); letter-spacing: 0.01em;
+    background: linear-gradient(92deg, var(--pink), var(--purple) 45%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .intro p { margin: 12px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.7; max-width: 720px; }
+  .intro code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.78rem;
+    color: var(--cyan); background: rgba(0, 212, 255, 0.08);
+    border: 1px solid rgba(0, 212, 255, 0.18); border-radius: 6px; padding: 2px 6px;
+  }
+
+  .grid {
+    display: grid; gap: 20px; padding: 0 26px 70px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    max-width: 1400px; margin: 0 auto;
+  }
+  .card {
+    position: relative; overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 107, 203, 0.4);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), 0 0 26px rgba(123, 47, 247, 0.16);
+  }
+  .canvas-box {
+    position: relative; aspect-ratio: 1 / 1; overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(123, 47, 247, 0.16), transparent 62%),
+      radial-gradient(circle at 80% 90%, rgba(0, 212, 255, 0.08), transparent 55%),
+      #090a12;
+  }
+  .canvas-box canvas { width: 100%; height: 100%; display: block; }
+  .meta {
+    padding: 14px 16px 16px;
+    border-top: 1px solid rgba(32, 34, 54, 0.7);
+    background: linear-gradient(180deg, rgba(13, 14, 24, 0.6), #0b0c15);
+  }
+  .meta h3 { margin: 0; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.02em; }
+  .meta p {
+    margin: 5px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.55;
+    font-family: "JetBrains Mono", Consolas, monospace;
+  }
+  .save {
+    position: absolute; top: 12px; right: 12px; z-index: 2;
+    font: inherit; font-size: 0.68rem; letter-spacing: 0.08em;
+    color: var(--muted); background: rgba(10, 10, 18, 0.7);
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+    cursor: pointer; opacity: 0; transition: 0.2s ease;
+    backdrop-filter: blur(6px);
+  }
+  .card:hover .save { opacity: 1; }
+  .save:hover { color: var(--cyan); border-color: var(--cyan); }
+  footer {
+    padding: 24px; text-align: center; color: #5d6075; font-size: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--pink); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./index.html">
+    <span class="logo">✿</span> cprds.js <small>GALLERY</small>
+  </a>
+  <nav>
+    <a href="./fourier-flower.html">傅里叶花</a>
+    <a href="./three-garden.html">3D 花园</a>
+    <a href="./standalone.html">单文件</a>
+    <a href="./index.html">首页</a>
+  </nav>
+</header>
+
+<section class="intro">
+  <h1>几何画廊</h1>
+  <p>
+    每一幅都是纯几何数据 + Canvas 2D 光栅化：<code>curve()</code> 返回场景图，<code>CanvasViewer</code> 自动取景、适配 DPR。
+    悬停卡片可导出 SVG，所有图形同样可以交给 three.js 或 SVG 渲染器。
+  </p>
+</section>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  cprds.js · 2D Canvas / 傅里叶 / 动画 / three.js 适配 ·
+  <a href="./index.html">返回首页</a>
+</footer>
+
+<script type="module">
+import * as cprds from '../src/index.js';
+
+const works = [
+  {
+    title: '花 · flower()',
+    note: 'R=1 r=1 n=4 N=12 · 圆弧花瓣',
+    build: () =>
+      cprds.flower(1, 1, {
+        n: 4, N: 12, color: '#ff6bcb', linewidth: 2.2, glow: '#ff6bcb', glowBlur: 8,
+      }),
+    spin: 0.12,
+  },
+  {
+    title: '莲座 · stars()',
+    note: 'M=3 层 · ratio=0.66 · 逐层配色',
+    build: () =>
+      cprds.stars(1, 0.82, 4, 0.66, 3, 8, {
+        points: 28, colors: ['#00d4ff', '#7b2ff7', '#ff6bcb'], linewidth: 1.3,
+      }),
+  },
+  {
+    title: '梅塔特隆 · metatronCube()',
+    note: '5 等分点 × 2 层 · 全连接图',
+    build: () =>
+      cprds.metatronCube(5, 2, {
+        color: 'rgba(0,212,255,0.5)', linewidth: 0.9, glow: 'rgba(0,212,255,0.55)', glowBlur: 4,
+      }),
+    spin: -0.1,
+  },
+  {
+    title: '马蹄莲 · calla()',
+    note: 'n=4 · cyc=0.35 · 12 头',
+    build: () =>
+      cprds.calla(4, 1, 0.35, 12, {
+        colors: ['#ff6bcb', '#00d4ff', '#ffc832'], linewidth: 1.5,
+      }),
+    spin: 0.08,
+  },
+  {
+    title: 'n 等分点 · nDots()',
+    note: '24 点 · 按角度映射 rainbow',
+    build: () =>
+      cprds.nDots(24, { R: 1, color_by: 'angle', cmap: 'rainbow', size: 6 }),
+  },
+  {
+    title: '波形圆环 · waveGeo()',
+    note: '12 个波形中心 · 等比同心圆',
+    build: () =>
+      cprds.waveGeo(1, 4, 12, {
+        color: 'rgba(0,212,255,0.75)', linewidth: 1.1, points: 160,
+      }),
+  },
+  {
+    title: '对称螺线 · nSpiral()',
+    note: 'n=4 · N=6 · 双向 24 臂',
+    build: () =>
+      cprds.nSpiral(4, 1, 6, 0.5, { color: 'rgba(123,47,247,0.95)', linewidth: 1.1 }),
+  },
+  {
+    title: '傅里叶曲线 · fourier()',
+    note: '4 个分量 · 公式 k=2i−1',
+    build: () =>
+      cprds.fourier({
+        R: [1, 0.45, 0.28, 0.18], P: [0, 0.5, 0.2, 0.7],
+        formula: '2*i-1', points: 2400,
+        color: '#00d4ff', linewidth: 1.2, glow: '#00d4ff', glowBlur: 6,
+      }),
+  },
+  {
+    title: '复花 · lotus',
+    note: 'k ≡ 1 (mod 6) 系数 · 2000 点重建',
+    build: () =>
+      cprds.fourierComplexFlower({
+        n_petals: 6, coeffs: cprds.complexFlowerPreset('lotus', 6), points: 3000,
+        color: '#7bff7b', linewidth: 1.4, glow: '#7bff7b', glowBlur: 6,
+      }),
+    spin: -0.06,
+  },
+  {
+    title: '水晶立方 · krystalCube()',
+    note: '8 等分点 × 3 层 · 双旋转点阵',
+    build: () =>
+      cprds.krystalCube(8, 3, { color: 'rgba(255,200,50,0.4)', linewidth: 0.8 }),
+  },
+  {
+    title: '对数螺线 · logSpiral()',
+    note: 'n=4 · 双向 cyc=0.6',
+    build: () =>
+      cprds.logSpiral(4, 1, 1, 0.6, {
+        color: '#ffc832', linewidth: 1.6, direction: 'both',
+      }),
+    spin: 0.15,
+  },
+  {
+    title: '填充花 · flowerFill()',
+    note: '10 片花瓣 · 半透明填充',
+    build: () =>
+      cprds.flowerFill(1, 0.9, 4, 10, {
+        fill: true, fill_color: '#7b2ff7', fill_alpha: 0.26,
+        color: '#b07bff', linewidth: 1.4,
+      }),
+  },
+];
+
+const grid = document.getElementById('grid');
+
+for (const work of works) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="canvas-box"><canvas></canvas></div>
+    <button class="save" title="导出 SVG">SVG</button>
+    <div class="meta"><h3>${work.title}</h3><p>${work.note}</p></div>
+  `;
+  grid.appendChild(card);
+
+  const canvas = card.querySelector('canvas');
+  const viewer = new cprds.CanvasViewer(canvas, {
+    background: null,
+    padding: 0.16,
+    autoFit: true,
+  });
+  const scene = work.build();
+  viewer.render(scene);
+
+  if (work.spin) {
+    viewer.play((t) => {
+      scene.transform.rotation = t * work.spin;
+      return scene;
+    });
+  }
+
+  card.querySelector('.save').addEventListener('click', () => {
+    cprds.downloadSVG(work.build(), `cprds-${encodeURIComponent(work.title.split(' ')[0])}.svg`, {
+      width: 1200,
+      background: '#0b0c15',
+      padding: 0.1,
+    });
+  });
+}
+</script>
+</body>
+</html>

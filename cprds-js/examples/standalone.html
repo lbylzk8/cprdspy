@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单文件用法 · cprds.js</title>
+<style>
+  :root {
+    --bg: #07070d;
+    --card: #0d0e18;
+    --line: #202236;
+    --pink: #ff6bcb;
+    --cyan: #00d4ff;
+    --purple: #7b2ff7;
+    --text: #e8e8f2;
+    --muted: #8b8fa3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px; padding: 0 26px;
+    background: rgba(9, 9, 16, 0.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .brand .logo {
+    display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 9px; font-size: 15px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 0 16px rgba(255, 107, 203, 0.45);
+  }
+  .brand small { color: var(--muted); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.1em; }
+  nav { display: flex; gap: 20px; font-size: 0.84rem; color: var(--muted); }
+  nav a:hover { color: var(--cyan); }
+
+  .wrap {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+    gap: 22px; padding: 34px 26px 60px; max-width: 1400px; margin: 0 auto;
+  }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+
+  .stage {
+    position: relative; overflow: hidden; border-radius: 22px;
+    border: 1px solid var(--line); min-height: 560px;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(123, 47, 247, 0.18), transparent 62%),
+      radial-gradient(circle at 82% 88%, rgba(0, 212, 255, 0.08), transparent 55%),
+      #090a12;
+  }
+  .stage canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+  .badge {
+    position: absolute; top: 16px; left: 16px; z-index: 2;
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.68rem;
+    color: var(--muted); letter-spacing: 0.08em;
+    background: rgba(10, 10, 18, 0.72); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 12px; backdrop-filter: blur(6px);
+  }
+
+  .panel { display: flex; flex-direction: column; gap: 18px; }
+  .panel h1 {
+    margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: 0.01em;
+    background: linear-gradient(92deg, var(--pink), var(--purple) 48%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .panel p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.75; }
+  .panel code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.78rem;
+    color: var(--cyan); background: rgba(0, 212, 255, 0.08);
+    border: 1px solid rgba(0, 212, 255, 0.18); border-radius: 6px; padding: 1px 5px;
+  }
+  pre {
+    margin: 0; padding: 16px 18px; border-radius: 14px;
+    background: #0b0c15; border: 1px solid var(--line);
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.76rem;
+    line-height: 1.7; overflow: auto; color: #c9cbe0;
+  }
+  pre .tag { color: #ff6bcb; }
+  pre .attr { color: #ffc832; }
+  pre .str { color: #00d4ff; }
+  pre .cmt { color: #5d6075; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  button {
+    font: inherit; font-size: 0.8rem; letter-spacing: 0.03em;
+    padding: 9px 16px; border-radius: 999px; cursor: pointer;
+    color: var(--text); background: #12131f; border: 1px solid var(--line);
+    transition: 0.2s ease;
+  }
+  button:hover { border-color: rgba(255, 107, 203, 0.55); color: var(--pink); }
+  button.primary {
+    border-color: transparent; color: #12040f; font-weight: 700;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 0 22px rgba(255, 107, 203, 0.3);
+  }
+  button.primary:hover { color: #fff; filter: brightness(1.1); }
+  .status {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.72rem;
+    color: var(--muted); min-height: 1.2em;
+  }
+  footer {
+    padding: 24px; text-align: center; color: #5d6075; font-size: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--pink); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./index.html">
+    <span class="logo">✿</span> cprds.js <small>STANDALONE</small>
+  </a>
+  <nav>
+    <a href="./gallery.html">画廊</a>
+    <a href="./fourier-flower.html">傅里叶花</a>
+    <a href="./three-garden.html">3D 花园</a>
+    <a href="./index.html">首页</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="stage">
+    <span class="badge" id="badge">flower() · 全局脚本</span>
+    <canvas id="cv"></canvas>
+  </section>
+
+  <section class="panel">
+    <h1>零构建，一行 script</h1>
+    <p>
+      本页不使用打包器、不写 <code>import</code>：直接加载 <code>dist/cprds.js</code>，
+      全局变量 <code>cprds</code> 即可用。适合快速原型、CodePen、旧站点嵌入。
+    </p>
+
+<pre><span class="cmt">&lt;!-- 1. 引入单文件 --&gt;</span>
+<span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="str">"dist/cprds.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+
+<span class="cmt">&lt;!-- 2. 画一朵花 --&gt;</span>
+<span class="tag">&lt;canvas</span> <span class="attr">id</span>=<span class="str">"cv"</span><span class="tag">&gt;&lt;/canvas&gt;</span>
+<span class="tag">&lt;script&gt;</span>
+  <span class="cmt">// 任何几何函数都返回场景图</span>
+  const scene = cprds.flowers(1, 1, 4, Math.SQRT2, 3, 12, {
+    colors: [<span class="str">'#ff6bcb'</span>, <span class="str">'#7b2ff7'</span>, <span class="str">'#00d4ff'</span>],
+  });
+
+  <span class="cmt">// 渲染器自动取景、适配 DPR、窗口缩放</span>
+  const viewer = cprds.createViewer(<span class="str">'#cv'</span>, {
+    background: <span class="str">'transparent'</span>,
+    interaction: true,
+  });
+  viewer.render(scene, { fit: true });
+<span class="tag">&lt;/script&gt;</span></pre>
+
+    <div class="row">
+      <button class="primary" id="btnFlower">圆花瓣花</button>
+      <button id="btnLayers">多层花</button>
+      <button id="btnFourier">傅里叶整花</button>
+      <button id="btnStar">星芒</button>
+    </div>
+    <div class="row">
+      <button id="btnSvg">导出 SVG</button>
+      <button id="btnReset">重置视角</button>
+    </div>
+    <div class="status" id="status">全局 cprds 已就绪 · 导出数 <span id="count">—</span></div>
+  </section>
+</main>
+
+<footer>
+  cprds.js · 单文件 IIFE 构建 · <a href="./index.html">返回首页</a>
+</footer>
+
+<script src="../dist/cprds.js"></script>
+<script>
+(function () {
+  const status = document.getElementById('status');
+  const badge = document.getElementById('badge');
+
+  if (!window.cprds) {
+    status.textContent = '加载 dist/cprds.js 失败：请先在 cprds-js 目录运行 npm run build。';
+    return;
+  }
+
+  document.getElementById('count').textContent = Object.keys(window.cprds).length;
+
+  const viewer = cprds.createViewer('#cv', {
+    background: 'transparent',
+    padding: 0.12,
+    interaction: true,
+  });
+
+  const scenes = {
+    flower() {
+      return cprds.flower(1, 1, 4, {
+        N: 12,
+        color: '#ff6bcb',
+        linewidth: 1.6,
+        glow: { color: '#ff6bcb', blur: 14 },
+      });
+    },
+    layers() {
+      return cprds.flowers(1, 1, 4, Math.SQRT2, 3, 12, {
+        colors: ['#ff6bcb', '#7b2ff7', '#00d4ff'],
+        linewidth: 1.4,
+      });
+    },
+    fourier() {
+      return cprds.fourierComplexFlower({
+        n_petals: 8,
+        num_harmonics: 6,
+        coeffs: cprds.complexFlowerPreset('lotus', 8),
+        color: '#00d4ff',
+        linewidth: 1.6,
+        glow: { color: '#00d4ff', blur: 16 },
+      });
+    },
+    star() {
+      return cprds.stars(1, 0.82, 4, 0.66, 4, 10, {
+        points: 28,
+        colors: ['#ffc832', '#ff6bcb', '#7b2ff7', '#00d4ff'],
+        linewidth: 1.2,
+      });
+    },
+  };
+
+  const labels = { flower: 'flower()', layers: 'flowers()', fourier: 'fourierComplexFlower()', star: 'stars()' };
+  let current = 'flower';
+
+  function show(name) {
+    current = name;
+    const scene = scenes[name]();
+    viewer.render(scene, { fit: true });
+    badge.textContent = labels[name] + ' · 全局脚本';
+    status.textContent = `已渲染 ${name} · 顶点 ${countVertices(scene)} 个`;
+  }
+
+  function countVertices(scene) {
+    let n = 0;
+    cprds.iterateNodes(scene, (node) => {
+      if (node.vertexCount != null) n += node.vertexCount;
+    });
+    return n;
+  }
+
+  document.getElementById('btnFlower').onclick = () => show('flower');
+  document.getElementById('btnLayers').onclick = () => show('layers');
+  document.getElementById('btnFourier').onclick = () => show('fourier');
+  document.getElementById('btnStar').onclick = () => show('star');
+  document.getElementById('btnReset').onclick = () => viewer.render(scenes[current](), { fit: true });
+
+  document.getElementById('btnSvg').onclick = () => {
+    cprds.downloadSVG(scenes[current](), `cprds-${current}.svg`);
+    status.textContent = `已导出 cprds-${current}.svg`;
+  };
+
+  show('flower');
+})();
+</script>
+</body>
+</html>

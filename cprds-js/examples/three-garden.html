@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三维花园 · cprds.js × three.js</title>
+<style>
+  :root {
+    --pink: #ff6bcb;
+    --cyan: #00d4ff;
+    --purple: #7b2ff7;
+    --text: #e8e8f2;
+    --muted: #8b8fa3;
+    --line: #202236;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: #07070d; color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; }
+  .top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 26px;
+    pointer-events: none;
+  }
+  .top > * { pointer-events: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.03em; }
+  .brand .logo {
+    display: grid; place-items: center; width: 30px; height: 30px;
+    border-radius: 10px; font-size: 16px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 0 20px rgba(255, 107, 203, 0.5);
+  }
+  .brand small { color: var(--muted); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.12em; }
+  nav { display: flex; gap: 18px; font-size: 0.83rem; color: var(--muted); }
+  nav a:hover { color: var(--cyan); }
+  .title {
+    position: fixed; left: 26px; bottom: 30px; z-index: 5; pointer-events: none;
+  }
+  .title h1 {
+    margin: 0; font-size: clamp(1.4rem, 3vw, 2.1rem);
+    background: linear-gradient(92deg, var(--pink), var(--purple) 50%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .title p { margin: 8px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.65; max-width: 460px; }
+  .title code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.74rem;
+    color: var(--cyan);
+  }
+  .hint {
+    position: fixed; right: 26px; bottom: 30px; z-index: 5;
+    font-size: 0.72rem; color: #5d6075; letter-spacing: 0.04em; text-align: right;
+    pointer-events: none;
+  }
+  #err {
+    position: fixed; inset: 0; z-index: 9; display: none;
+    place-items: center; background: #07070d; padding: 30px;
+  }
+  #err .box {
+    max-width: 560px; border: 1px solid #3a2030; border-radius: 16px;
+    background: #130d14; padding: 22px 24px; color: #ffb4b4; font-size: 0.85rem; line-height: 1.8;
+  }
+  #err code {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    background: rgba(255, 107, 203, 0.1); padding: 2px 6px; border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<header class="top">
+  <a class="brand" href="./index.html">
+    <span class="logo">✿</span> cprds.js <small>THREE GARDEN</small>
+  </a>
+  <nav>
+    <a href="./gallery.html">画廊</a>
+    <a href="./fourier-flower.html">傅里叶花</a>
+    <a href="./standalone.html">单文件</a>
+    <a href="./index.html">首页</a>
+  </nav>
+</header>
+
+<div class="title">
+  <h1>三维花园</h1>
+  <p>
+    同一个场景图，换一个渲染后端：<code>toThreeObject(scene, THREE)</code>
+    把 2D 几何直接变成 three.js 的 LineLoop / Line，再叠加
+    <code>fourier3D()</code> 的空间曲线。
+  </p>
+</div>
+<div class="hint">拖拽旋转 · 滚轮缩放 · 右键平移</div>
+
+<div id="err"><div class="box" id="errText"></div></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "../node_modules/three/build/three.module.js",
+    "three/addons/": "../node_modules/three/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+const errBox = document.getElementById('err');
+const errText = document.getElementById('errText');
+
+function fail(message) {
+  errText.innerHTML = message;
+  errBox.style.display = 'grid';
+}
+
+let THREE;
+let OrbitControls;
+let cprds;
+try {
+  THREE = await import('three');
+  ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+  cprds = await import('../src/index.js');
+} catch (err) {
+  fail(
+    `无法加载 three.js 或 cprds.js。<br><br>` +
+    `请先在 <code>cprds-js</code> 目录运行 <code>npm install</code>，` +
+    `然后用 <code>npm run demo</code> 打开本页。<br><br>` +
+    `<span style="color:#8b8fa3">${String(err && err.message ? err.message : err)}</span>`,
+  );
+  throw err;
+}
+
+// ---------- 基础三件套 ----------
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x07070d, 1);
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x07070d, 0.028);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 8.5, 12.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 5;
+controls.maxDistance = 34;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.target.set(0, 1.1, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+
+// ---------- 地面网格 ----------
+const grid = new THREE.GridHelper(40, 40, 0x2a2140, 0x121422);
+grid.position.y = -0.01;
+grid.material.transparent = true;
+grid.material.opacity = 0.55;
+scene.add(grid);
+
+// ---------- 星空 ----------
+{
+  const count = 700;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const r = 26 + Math.random() * 30;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = Math.abs(r * Math.cos(phi)) * 0.7 + 1;
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0x8fa4ff, size: 1.1, sizeAttenuation: false,
+    transparent: true, opacity: 0.7, depthWrite: false,
+  });
+  scene.add(new THREE.Points(geo, mat));
+}
+
+// ---------- 花园：2D 场景 → three.js ----------
+const ring = new THREE.Group();
+scene.add(ring);
+
+const flowerColors = ['#ff6bcb', '#00d4ff', '#7b2ff7', '#ffc832', '#7bff7b', '#ff8a5c', '#b07bff'];
+const flowerCount = 7;
+const ringRadius = 4.4;
+
+for (let i = 0; i < flowerCount; i++) {
+  const angle = (i / flowerCount) * Math.PI * 2;
+  const color = flowerColors[i % flowerColors.length];
+
+  const flat = cprds.toThreeObject(
+    cprds.flower(1, 0.86, { n: 4, N: 8, color, linewidth: 1.6 }),
+    THREE,
+    { scale: 1 },
+  );
+  flat.rotation.x = -Math.PI / 2;
+  flat.position.set(Math.cos(angle) * ringRadius, 0.03, Math.sin(angle) * ringRadius);
+  flat.rotation.z = angle * 0.7;
+  ring.add(flat);
+
+  const small = cprds.toThreeObject(
+    cprds.star(0.36, 0.32, 4, 6, { color, linewidth: 1.1 }),
+    THREE,
+    { scale: 1 },
+  );
+  small.position.set(Math.cos(angle) * ringRadius, 0.85, Math.sin(angle) * ringRadius);
+  ring.add(small);
+}
+
+// ---------- 中央曼陀罗 ----------
+const center = new THREE.Group();
+center.position.set(0, 2.3, 0);
+scene.add(center);
+
+const lotusScene = cprds.fourierComplexFlower({
+  n_petals: 6,
+  coeffs: cprds.complexFlowerPreset('lotus', 6),
+  points: 2600,
+  color: '#00d4ff',
+  linewidth: 1.6,
+});
+const lotus = cprds.toThreeObject(lotusScene, THREE, { scale: 1.55 });
+center.add(lotus);
+
+const inner = cprds.toThreeObject(
+  cprds.flower(0.62, 0.6, { n: 4, N: 12, color: '#ff6bcb', linewidth: 1.2 }),
+  THREE,
+  { scale: 1 },
+);
+inner.position.z = 0.02;
+center.add(inner);
+
+// 呼吸缩放（cprds 动画引擎）
+cprds.tween({
+  from: 1,
+  to: 1.07,
+  duration: 2800,
+  loop: true,
+  yoyo: true,
+  easing: cprds.ease.sineInOut,
+  onUpdate: (v) => center.scale.setScalar(v),
+});
+
+// ---------- 三维傅里叶空间曲线 ----------
+const ribbons = [];
+const ribbonDefs = [
+  {
+    color: '#ffc832',
+    scale: 1.5,
+    y: 3.4,
+    params: {
+      R: [1.6, 0.9, 0.45, 0.22],
+      A: [1, -2, 3, -5],
+      delta: [0, 0.8, 1.7, 2.6],
+      B: [0, 1, -2, 3],
+      gamma: [0, 0.4, 1.2, 2.1],
+      T: 1,
+      points: 2600,
+    },
+  },
+  {
+    color: '#7b2ff7',
+    scale: 1.1,
+    y: 2.1,
+    params: {
+      R: [1.2, 0.6, 0.35],
+      A: [2, -3, 5],
+      delta: [0.3, 1.4, 2.2],
+      B: [1, 2, -4],
+      gamma: [0.6, 1.8, 0.9],
+      T: 1,
+      points: 2200,
+    },
+  },
+];
+
+for (const def of ribbonDefs) {
+  const data = cprds.fourier3D(def.params);
+  const line = cprds.curve3DToObject(data, THREE, { color: def.color, scale: def.scale, opacity: 0.9 });
+  line.position.y = def.y;
+  line.userData.spin = (ribbons.length ? -1 : 1) * 0.16;
+  ribbons.push(line);
+  scene.add(line);
+}
+
+// ---------- 环上小花浮动 ----------
+const floaters = [];
+ring.children.forEach((child, i) => {
+  if (i % 2 === 1) {
+    child.userData.baseY = child.position.y;
+    child.userData.phase = i * 1.7;
+    floaters.push(child);
+  }
+});
+
+// ---------- 帧循环 ----------
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  controls.update();
+
+  lotus.rotation.z += dt * 0.28;
+  inner.rotation.z -= dt * 0.4;
+  ring.rotation.y += dt * 0.05;
+
+  for (const f of floaters) {
+    f.position.y = f.userData.baseY + Math.sin(t * 1.2 + f.userData.phase) * 0.16;
+  }
+  for (const ribbon of ribbons) {
+    ribbon.rotation.z += dt * ribbon.userData.spin;
+    ribbon.rotation.x = Math.sin(t * 0.3) * 0.25;
+  }
+
+  renderer.render(scene, camera);
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

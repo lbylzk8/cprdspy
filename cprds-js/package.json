@@ -1,0 +1,56 @@
+{
+  "name": "cprds",
+  "version": "0.1.0",
+  "description": "cprds.js — CPR (Circle Point Round) mathematical art library for the web. 2D canvas, Fourier epicycles, animation, optional three.js.",
+  "type": "module",
+  "main": "./dist/cprds.js",
+  "module": "./src/index.js",
+  "unpkg": "./dist/cprds.min.js",
+  "jsdelivr": "./dist/cprds.min.js",
+  "exports": {
+    ".": {
+      "import": "./src/index.js",
+      "default": "./dist/cprds.js"
+    },
+    "./three": "./src/three/index.js",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/smoke.mjs",
+    "fixtures": "python scripts/gen_fixtures.py",
+    "serve": "node scripts/serve.mjs",
+    "demo": "npm run build && node scripts/serve.mjs"
+  },
+  "keywords": [
+    "cpr",
+    "generative-art",
+    "flower",
+    "fourier",
+    "epicycles",
+    "canvas",
+    "threejs",
+    "mathematical-art"
+  ],
+  "author": "lbylzk8",
+  "license": "MIT",
+  "peerDependencies": {
+    "three": ">=0.150.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  }
+}

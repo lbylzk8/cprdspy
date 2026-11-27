@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>傅里叶花 · cprds.js</title>
+<style>
+  :root {
+    --bg: #08080f;
+    --panel: #10111c;
+    --line: #222438;
+    --pink: #ff6bcb;
+    --cyan: #00d4ff;
+    --purple: #7b2ff7;
+    --green: #7bff7b;
+    --text: #e8e8f2;
+    --muted: #8b8fa3;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  header.top {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(10, 10, 18, 0.82);
+    backdrop-filter: blur(12px);
+    position: relative;
+    z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.04em; }
+  .brand .logo {
+    display: grid; place-items: center;
+    width: 28px; height: 28px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 0 18px rgba(255, 107, 203, 0.5);
+    font-size: 15px;
+  }
+  .brand small { color: var(--muted); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.08em; }
+  nav.top-links { display: flex; gap: 18px; font-size: 0.85rem; color: var(--muted); }
+  nav.top-links a:hover { color: var(--cyan); }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 392px;
+    height: calc(100vh - 60px);
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage { position: relative; overflow: hidden; }
+  #canvasWrap { position: absolute; inset: 0; z-index: 1; }
+  #canvasWrap canvas { width: 100%; height: 100%; display: block; }
+  .stage::before {
+    content: "";
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(123, 47, 247, 0.18), transparent 58%),
+      radial-gradient(ellipse at 16% 84%, rgba(0, 212, 255, 0.07), transparent 52%);
+    pointer-events: none;
+  }
+  .hud { position: absolute; top: 22px; left: 26px; z-index: 3; pointer-events: none; }
+  .hud-title {
+    font-size: 1.05rem; font-weight: 700; letter-spacing: 0.03em;
+    background: linear-gradient(90deg, var(--pink), var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hud-sub { margin-top: 5px; color: var(--muted); font-size: 0.76rem; letter-spacing: 0.04em; }
+
+  .tabs {
+    position: absolute; left: 24px; bottom: 24px; z-index: 4;
+    display: flex; gap: 4px; padding: 4px;
+    background: rgba(18, 18, 30, 0.78);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+  }
+  .tab {
+    border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 0.8rem; padding: 8px 16px; border-radius: 999px;
+    cursor: pointer; transition: 0.18s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: #0b0b12; font-weight: 700;
+    background: linear-gradient(135deg, var(--pink), var(--cyan));
+    box-shadow: 0 0 16px rgba(255, 107, 203, 0.35);
+  }
+  .stage-actions { position: absolute; right: 24px; bottom: 24px; z-index: 4; display: flex; gap: 10px; }
+  .btn {
+    font: inherit; font-size: 0.82rem; font-weight: 600;
+    border-radius: 999px; padding: 10px 18px; cursor: pointer;
+    border: 1px solid var(--line); background: rgba(18, 18, 30, 0.8);
+    color: var(--text); backdrop-filter: blur(8px); transition: 0.18s ease;
+  }
+  .btn:hover { border-color: rgba(255, 107, 203, 0.55); transform: translateY(-1px); }
+  .btn.primary {
+    border: 0; color: #0b0b12;
+    background: linear-gradient(135deg, var(--pink), var(--purple) 70%);
+    box-shadow: 0 4px 22px rgba(255, 107, 203, 0.35);
+  }
+  .btn.primary.on {
+    background: linear-gradient(135deg, var(--cyan), #0088aa);
+    box-shadow: 0 4px 22px rgba(0, 212, 255, 0.35);
+  }
+  .btn.ghost { color: var(--muted); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ---------- 右侧面板 ---------- */
+  .panel {
+    background: linear-gradient(180deg, #10111c, #0a0b13);
+    border-left: 1px solid var(--line);
+    padding: 20px 22px 60px;
+    overflow-y: auto;
+  }
+  .panel::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-thumb { background: #23253a; border-radius: 8px; }
+  .block { padding: 16px 0 18px; border-bottom: 1px solid rgba(34, 36, 56, 0.7); }
+  .block:first-child { padding-top: 0; }
+  .block:last-child { border-bottom: 0; }
+  h2 {
+    margin: 0 0 12px; font-size: 0.74rem; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--purple);
+    filter: brightness(1.5);
+  }
+  .slider { margin-bottom: 11px; }
+  .slider .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .slider label { font-size: 0.76rem; color: var(--muted); letter-spacing: 0.05em; }
+  .slider .val {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.76rem; color: var(--cyan);
+  }
+  input[type="range"] {
+    width: 100%; margin: 6px 0 0; height: 18px;
+    -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255, 107, 203, 0.65), rgba(0, 212, 255, 0.55));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    margin-top: -5px; background: #fff;
+    box-shadow: 0 0 8px rgba(255, 107, 203, 0.8), 0 0 0 3px rgba(255, 107, 203, 0.2);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 3px; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255, 107, 203, 0.65), rgba(0, 212, 255, 0.55));
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border: 0; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 8px rgba(255, 107, 203, 0.8);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    font: inherit; font-size: 0.72rem; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(123, 47, 247, 0.1);
+    color: var(--muted); cursor: pointer; transition: 0.16s ease;
+  }
+  .chip:hover { color: var(--text); border-color: var(--purple); }
+  .stat { font-size: 0.78rem; color: var(--muted); line-height: 1.7; }
+  .stat b { color: var(--text); font-weight: 600; }
+  .stat .hl { color: var(--pink); }
+  .hint { margin-top: 8px; font-size: 0.72rem; color: #6d7185; line-height: 1.6; }
+  .hint.error { color: #ff8a8a; }
+  #spectrum {
+    display: flex; align-items: flex-end; gap: 2px;
+    height: 54px; margin-top: 10px;
+    padding-bottom: 2px; border-bottom: 1px solid var(--line);
+  }
+  #spectrum .bar {
+    flex: 1; min-width: 2px; border-radius: 2px 2px 0 0;
+    transition: height 0.25s ease;
+  }
+  table.coeffs { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  table.coeffs th {
+    text-align: left; font-size: 0.68rem; font-weight: 600;
+    color: var(--purple); filter: brightness(1.6);
+    padding: 4px 6px; border-bottom: 1px solid var(--line);
+  }
+  table.coeffs td {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.7rem; padding: 4px 6px; color: var(--muted);
+    border-bottom: 1px solid rgba(34, 36, 56, 0.45);
+  }
+  table.coeffs td.k { color: var(--pink); }
+  .formula {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.7rem; color: var(--muted); line-height: 1.7;
+    background: rgba(123, 47, 247, 0.07);
+    border: 1px solid rgba(123, 47, 247, 0.2);
+    border-radius: 10px; padding: 10px 12px; margin-top: 10px;
+  }
+  .formula b { color: var(--cyan); font-weight: 600; }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .layout { grid-template-columns: 1fr; height: auto; }
+    .stage { height: 64vh; }
+    .panel { border-left: 0; border-top: 1px solid var(--line); }
+    .hud { top: 14px; left: 16px; }
+    .tabs { left: 12px; bottom: 14px; }
+    .stage-actions { right: 12px; bottom: 14px; }
+    .btn { padding: 8px 14px; font-size: 0.76rem; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html">
+    <span class="logo">✿</span>
+    cprds.js <small>FOURIER FLOWER</small>
+  </a>
+  <nav class="top-links">
+    <a href="./gallery.html">画廊</a>
+    <a href="./three-garden.html">3D 花园</a>
+    <a href="./standalone.html">单文件</a>
+    <a href="./index.html">返回首页</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div id="canvasWrap"><canvas id="cv"></canvas></div>
+    <div class="hud">
+      <div class="hud-title" id="hudTitle">花 · flower()</div>
+      <div class="hud-sub" id="hudSub">—</div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="flower" role="tab">花朵</button>
+      <button class="tab" data-mode="outline" role="tab">花瓣轮廓</button>
+      <button class="tab" data-mode="fourier" role="tab">傅里叶</button>
+    </div>
+    <div class="stage-actions">
+      <button id="playBtn" class="btn primary">▶ 听花的声音</button>
+      <button id="resetBtn" class="btn ghost">重置视角</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="block">
+      <h2>花朵参数</h2>
+      <div class="slider">
+        <div class="row"><label for="pR">R · 大圆半径</label><span class="val" id="R-v">1.0</span></div>
+        <input id="pR" type="range" min="5" max="20" step="1" value="10">
+      </div>
+      <div class="slider">
+        <div class="row"><label for="pr">r · 花瓣弧半径</label><span class="val" id="r-v">1.0</span></div>
+        <input id="pr" type="range" min="2" max="20" step="1" value="10">
+      </div>
+      <div class="slider">
+        <div class="row"><label for="pn">n · 圆弧边数</label><span class="val" id="n-v">4</span></div>
+        <input id="pn" type="range" min="3" max="12" step="1" value="4">
+      </div>
+      <div class="slider">
+        <div class="row"><label for="pN">N · 花瓣数</label><span class="val" id="N-v">12</span></div>
+        <input id="pN" type="range" min="3" max="24" step="1" value="12">
+      </div>
+      <div class="slider">
+        <div class="row"><label for="pM">M · 层数</label><span class="val" id="M-v">1</span></div>
+        <input id="pM" type="range" min="1" max="5" step="1" value="1">
+      </div>
+      <div class="slider">
+        <div class="row"><label for="prho">ρ · 层间缩放</label><span class="val" id="rho-v">0.85</span></div>
+        <input id="prho" type="range" min="50" max="100" step="1" value="85">
+      </div>
+      <div class="chips">
+        <button class="chip" data-preset="classic">经典花</button>
+        <button class="chip" data-preset="lotus">莲座</button>
+        <button class="chip" data-preset="star">星芒</button>
+        <button class="chip" data-preset="rose">玫瑰</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>声音</h2>
+      <div class="slider">
+        <div class="row"><label for="pitch">基频 · A4</label><span class="val" id="pitch-v">220 Hz</span></div>
+        <input id="pitch" type="range" min="110" max="880" step="5" value="220">
+      </div>
+      <div class="hint">每个傅里叶分量变成一个正弦声部：频率 = 基频 × 2^(k/12)。</div>
+    </div>
+
+    <div class="block">
+      <h2>结构</h2>
+      <div class="stat" id="stat">—</div>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <div class="block">
+      <h2>频谱</h2>
+      <div id="spectrum"></div>
+      <div class="hint">按 |k| 排列的前 40 个分量：紫色为正频率，青色为负频率。</div>
+    </div>
+
+    <div class="block">
+      <h2>主导分量</h2>
+      <table class="coeffs">
+        <thead><tr><th>频率 k</th><th>振幅</th><th>音高</th></tr></thead>
+        <tbody id="coeffRows"></tbody>
+      </table>
+      <div class="formula">
+        z(t) = Σ <b>c<sub>k</sub></b> e<sup>ikt</sup><br>
+        N 重对称 → 非零分量集中在 k ≡ 1 (mod N)
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script type="module">
+import * as cprds from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+
+const viewer = new cprds.CanvasViewer('#cv', {
+  background: '#0a0a14',
+  interaction: true,
+  padding: 0.12,
+});
+const synth = new cprds.SpectrumSynth({ masterGain: 0.22, maxVoices: 24 });
+
+const state = { R: 1, r: 1, n: 4, N: 12, M: 1, rho: 0.85, pitch: 220, mode: 'flower' };
+const LAYER_COLORS = ['#ff6bcb', '#00d4ff', '#7b2ff7', '#ffc832'];
+const FAINT_COLORS = [
+  'rgba(255,107,203,0.12)',
+  'rgba(0,212,255,0.12)',
+  'rgba(123,47,247,0.14)',
+  'rgba(255,200,50,0.10)',
+];
+
+let arcs = [];
+let outline = [];
+let coeffs = [];
+let player = null;
+let baseBounds = null;
+let faintLayer = null;
+let outlineGhost = null;
+let playing = false;
+let rafPending = false;
+
+// ---------- 参数 ----------
+function readParams() {
+  state.R = +$('pR').value / 10;
+  state.r = +$('pr').value / 10;
+  state.n = +$('pn').value;
+  state.N = +$('pN').value;
+  state.M = +$('pM').value;
+  state.rho = +$('prho').value / 100;
+  state.pitch = +$('pitch').value;
+  updateLabels();
+}
+
+function updateLabels() {
+  $('R-v').textContent = state.R.toFixed(1);
+  $('r-v').textContent = state.r.toFixed(1);
+  $('n-v').textContent = state.n;
+  $('N-v').textContent = state.N;
+  $('M-v').textContent = state.M;
+  $('rho-v').textContent = state.rho.toFixed(2);
+  $('pitch-v').textContent = `${state.pitch} Hz`;
+}
+
+// ---------- 场景 ----------
+function buildFaintLayers() {
+  faintLayer = cprds.arcsGroup(arcs, {
+    samples: 64,
+    linewidth: 0.9,
+    layerColors: FAINT_COLORS,
+  });
+  outlineGhost = cprds.shapePolyline(outline, {
+    closed: true,
+    style: { color: 'rgba(0,212,255,0.15)', linewidth: 1 },
+  });
+}
+
+function flowerScene() {
+  return cprds.groupOf(
+    cprds.arcsGroup(arcs, {
+      samples: 110,
+      linewidth: 2.3,
+      layerColors: LAYER_COLORS,
+      glow: '#ff6bcb',
+      glowBlur: 7,
+    }),
+  );
+}
+
+function outlineScene() {
+  const line = cprds.shapePolyline(outline, {
+    closed: true,
+    style: { color: '#00d4ff', linewidth: 2.1, glow: '#00d4ff', glowBlur: 9 },
+  });
+  const samplePoints = outline.filter((_, i) => i % 16 === 0);
+  const dots = new cprds.Shape({
+    kind: 'points',
+    points: samplePoints,
+    style: { color: '#7bff7b', marker: 'o', markersize: 2.1 },
+  });
+  return cprds.groupOf(faintLayer, line, dots);
+}
+
+function fourierScene(dt = 0) {
+  if (!playing) player.reset();
+  else player.step(0.55 * dt);
+  return cprds.groupOf(faintLayer, outlineGhost, player.group());
+}
+
+// ---------- 重建 ----------
+function rebuild() {
+  arcs = cprds.genAllArcs({
+    R: state.R,
+    r: state.r,
+    n: state.n,
+    N: state.N,
+    M: state.M,
+    rho: state.rho,
+  });
+  outline = cprds.petalTraceOutline(arcs, 72);
+  coeffs = outline.length ? cprds.dft(outline) : [];
+  player = new cprds.EpicyclePlayer({
+    coeffs,
+    speed: 1,
+    maxCircles: 60,
+    trailLimit: 3000,
+    circleColor: 'rgba(123,80,220,0.32)',
+    armColor: 'rgba(255,107,203,0.45)',
+    trailColor: '#00d4ff',
+    trailWidth: 1.6,
+    dotColor: '#ff6bcb',
+    dotSize: 4.2,
+  });
+  buildFaintLayers();
+  const g = flowerScene();
+  baseBounds = arcs.length ? g.bounds() : { minX: -1, minY: -1, maxX: 1, maxY: 1 };
+  updatePanels();
+  updateHud();
+}
+
+function requestRebuild() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => {
+    rafPending = false;
+    stopPlayback();
+    rebuild();
+    renderMode(true);
+  });
+}
+
+// ---------- 渲染模式 ----------
+function renderMode(fit = true) {
+  if (state.mode === 'flower') {
+    viewer.render(flowerScene());
+  } else if (state.mode === 'outline') {
+    viewer.render(outlineScene());
+  } else {
+    viewer.render(fourierScene(0));
+  }
+  if (fit && baseBounds) viewer.fit(baseBounds);
+  updateHud();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.mode === mode);
+  });
+  renderMode(true);
+}
+
+function updateHud() {
+  const titles = {
+    flower: '花 · flower()',
+    outline: '花瓣轮廓 · petal trace',
+    fourier: '傅里叶 · epicycles',
+  };
+  $('hudTitle').textContent = titles[state.mode];
+  if (state.mode === 'flower') {
+    $('hudSub').textContent = `${state.N * state.M} 片花瓣 · ${arcs.length} 段圆弧 · r ≥ R·sin(π/n)`;
+  } else if (state.mode === 'outline') {
+    $('hudSub').textContent = `${outline.length} 个采样点 · 每片花瓣一个闭合回路`;
+  } else {
+    $('hudSub').textContent = `${coeffs.length} 个频率分量 · k ≡ 1 (mod ${state.N}) 主导`;
+  }
+}
+
+// ---------- 面板 ----------
+function updatePanels() {
+  const sym = state.N;
+  const threshold = state.R * Math.sin(Math.PI / state.n);
+  if (!arcs.length) {
+    $('stat').innerHTML = `<b class="hl">无法构成花瓣</b>：当前 r = ${state.r.toFixed(2)} < R·sin(π/n) = ${threshold.toFixed(3)}`;
+    $('hint').textContent = '把 r 调大，或增大 n、减小 R。';
+    $('hint').classList.add('error');
+    $('spectrum').innerHTML = '';
+    $('coeffRows').innerHTML = '';
+    $('playBtn').disabled = true;
+    return;
+  }
+  $('hint').classList.remove('error');
+  $('stat').innerHTML =
+    `<b>${state.N * state.M}</b> 片花瓣 · <b>${arcs.length}</b> 段圆弧<br>` +
+    `轮廓 <b>${outline.length}</b> 点 → DFT <b class="hl">${coeffs.length}</b> 个分量<br>` +
+    `闭合条件 r ≥ R·sin(π/n) = ${threshold.toFixed(3)}`;
+  $('hint').textContent = `N = ${sym} 重对称：非零分量在 k ≡ 1 (mod ${sym}) 附近。`;
+  $('playBtn').disabled = false;
+
+  const byFreq = [...coeffs]
+    .sort((a, b) => Math.abs(a.freq) - Math.abs(b.freq))
+    .slice(0, 40);
+  const maxAmp = Math.max(...byFreq.map((c) => c.amp), 1e-12);
+  $('spectrum').innerHTML = byFreq
+    .map((c) => {
+      const h = Math.max(2, (c.amp / maxAmp) * 50);
+      const hue = c.freq >= 0 ? 265 : 185;
+      return `<div class="bar" style="height:${h.toFixed(1)}px;background:hsl(${hue} 80% 62% / .85)" title="k=${c.freq} · amp=${c.amp.toFixed(4)}"></div>`;
+    })
+    .join('');
+
+  const rows = coeffs.slice(0, 12).map((c) => {
+    const symMark = c.freq % sym === 1 || c.freq % sym === 1 - sym ? ' ✓' : '';
+    const hz = state.pitch * Math.pow(2, c.freq / 12);
+    return (
+      `<tr><td class="k">${c.freq}${symMark}</td>` +
+      `<td>${c.amp.toFixed(4)}</td>` +
+      `<td>${hz.toFixed(1)} Hz</td></tr>`
+    );
+  });
+  $('coeffRows').innerHTML = rows.join('');
+}
+
+// ---------- 播放 ----------
+function stopPlayback() {
+  if (!playing) return;
+  playing = false;
+  synth.stop();
+  viewer.stop();
+  const btn = $('playBtn');
+  btn.textContent = '▶ 听花的声音';
+  btn.classList.remove('on');
+}
+
+function startPlayback() {
+  if (!coeffs.length) return;
+  if (playing) {
+    stopPlayback();
+    return;
+  }
+  state.mode = 'fourier';
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.mode === 'fourier');
+  });
+  playing = true;
+  player.reset();
+  synth.play(coeffs, state.pitch);
+  viewer.fit(baseBounds);
+  viewer.play((t, dt) => fourierScene(dt));
+  const btn = $('playBtn');
+  btn.textContent = '■ 停止';
+  btn.classList.add('on');
+  updateHud();
+}
+
+// ---------- 事件 ----------
+document.querySelectorAll('.tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    stopPlayback();
+    setMode(tab.dataset.mode);
+  });
+});
+
+['pR', 'pr', 'pn', 'pN', 'pM', 'prho'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    readParams();
+    requestRebuild();
+  });
+});
+
+$('pitch').addEventListener('input', () => {
+  readParams();
+  if (playing) synth.tune(coeffs, state.pitch);
+  updatePanels();
+});
+
+$('playBtn').addEventListener('click', startPlayback);
+
+$('resetBtn').addEventListener('click', () => {
+  if (baseBounds) viewer.fit(baseBounds);
+});
+
+document.querySelectorAll('.chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const presets = {
+      classic: { R: 1, r: 1, n: 4, N: 12, M: 1, rho: 0.85 },
+      lotus: { R: 1, r: 0.92, n: 5, N: 10, M: 3, rho: 0.72 },
+      star: { R: 1, r: 0.9, n: 3, N: 12, M: 1, rho: 1 },
+      rose: { R: 1, r: 0.8, n: 5, N: 8, M: 2, rho: 0.8 },
+    };
+    const p = presets[chip.dataset.preset];
+    if (!p) return;
+    $('pR').value = Math.round(p.R * 10);
+    $('pr').value = Math.round(p.r * 10);
+    $('pn').value = p.n;
+    $('pN').value = p.N;
+    $('pM').value = p.M;
+    $('prho').value = Math.round(p.rho * 100);
+    readParams();
+    stopPlayback();
+    rebuild();
+    renderMode(true);
+  });
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopPlayback();
+});
+
+window.addEventListener('keydown', (ev) => {
+  if (ev.code === 'Space') {
+    ev.preventDefault();
+    $('playBtn').click();
+  }
+});
+
+// ---------- 启动 ----------
+readParams();
+rebuild();
+renderMode(true);
+</script>
+</body>
+</html>

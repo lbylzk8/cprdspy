@@ -1,0 +1,1 @@
+export { SpectrumSynth, createSynth } from './synth.js';
