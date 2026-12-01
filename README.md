@@ -1,6 +1,26 @@
-# CPR 可视化工具包
+<div align="center">
 
-**cprdspy** 是一个基于 Matplotlib 和 Plotly 的 Python 几何图形可视化库，提供圆形、弧线、螺旋线、花朵、波形、星形、点阵和线条等丰富的几何图形绘制功能。
+![cprdspy · 圈 · 点 · 圆](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/hero.png)
+
+# cprdspy · 圈 · 点 · 圆
+
+**用旋转，生成几何；用公式，点亮艺术。**
+
+[![PyPI](https://img.shields.io/pypi/v/cprdspy?color=ffd166)](https://pypi.org/project/cprdspy/)
+[![Python](https://img.shields.io/badge/python-3.13%2B-4b8bbe)](https://pypi.org/project/cprdspy/)
+[![License](https://img.shields.io/badge/license-MIT-2ecc71)](https://github.com/lbylzk8/cprdspy/blob/master/LICENSE)
+
+</div>
+
+---
+
+一朵花为什么好看？因为它把「旋转」重复了十二次，每次都晚一点点。
+
+一条光球般的 3D 曲线为什么难画？因为它是三枚频率互不相同的转子，在同一时刻叠加出的轨迹。
+
+**cprdspy** 就是从这里出发的：把圆、弧、螺线、花朵当作几何的字母表，再把「旋转」本身提炼成可计算、可分解、可复现的内核。你既可以一行代码画一朵对称花，也可以把一串采样点丢进来，让库反推出它背后藏着的旋转原子。
+
+**0.3.5** 是这个想法的一次大跨步：新增 **Rotor 旋转内核**、**Motion 运动内核** 与 **Motion-Rotor 统一内核**，重写了 **Cycloid 摆线家族**，并给花朵加上了「任意宽度」的四个变体。下面逐一展开。
 
 ## 安装
 
@@ -8,7 +28,13 @@
 pip install cprdspy
 ```
 
-或从源码安装：
+需要 Python 3.13+。想解锁 Clifford 高维内核，再装一个可选依赖：
+
+```bash
+pip install "cprdspy[nd]"
+```
+
+从源码安装：
 
 ```bash
 git clone https://github.com/lbylzk8/cprdspy.git
@@ -16,23 +42,166 @@ cd cprdspy
 pip install -e .
 ```
 
-## 快速开始
-
-### 导入方式
+## 三十秒，先看到东西
 
 ```python
-# 方式 1：从顶层导入（推荐，所有函数带 _mpl 后缀）
-from cprdspy import flowers_mpl, arc_rotate_mpl, logSpiral_mpl
+import matplotlib.pyplot as plt
+from cprdspy import flowers_mpl
 
-# 方式 2：从 CPR_matplotlib 子包导入（无后缀）
-from cprdspy.CPR_matplotlib import flowers, arc_rotate, logSpiral
+# 经典玩法：一朵 16 层旋转对称花
+flowers_mpl(R=1, r=1, n=6, ratio=1.2, M=4, N=16)
+plt.show()
 ```
 
----
+```python
+from cprdspy import make_rotor, rotor_plot_mpl
 
-## 模块概览
+# 0.3.5 玩法：三个转子叠加成一条曲线
+comp = make_rotor([1, 0.5, 0.3], [5, -7, 11])
+rotor_plot_mpl(comp, color_by="arc_length", cmap="plasma", linewidth=2)
+```
 
-CPR_matplotlib 包含 **8 个绘图模块**，覆盖 50+ 个绘图函数：
+## 0.3.5 新版图
+
+| 新模块 | 一句话 | 你能拿它做什么 |
+|---|---|---|
+| **Rotor** | 把「旋转」变成一等公民 | 2D / 3D / Clifford 转子组合、速度曲率挠率、渐变绘图 |
+| **Motion** | 闭式运动学 + 稀疏反编译 | 玫瑰线 / 李萨如 / 外摆线预设，采样点反推转子 |
+| **Motion-Rotor** | ODE 解与 SO(n) 轨道的统一 | `HybridAtom`：指数螺旋、谐波原子、环面结 |
+| **Cycloid** | 摆线家族全面重写 | 摆线 / 次摆线 / 圆环结 / 傅里叶外摆线 |
+| **Flowers** | 任意宽度的花瓣 | `flowers_any` 及 `_fill` / `_reg` / `_rot` 变体 |
+
+### 一、Rotor：把旋转当数据
+
+![Rotor 2D](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotor2d.png)
+
+一个转子 = 半径 + 频率 + 相位。一个 `RotorComposition` = 若干转子相加。
+
+`make_rotor(1, 1)` 是最朴素的圆；`make_rotor([1, 0.5, 0.3], [5, -7, 11])` 让三枚不同频率的圆开始「打架」，叠加出的曲线带着内摆线般的花纹。所谓复杂图形，常常只是几个圆在同时说话。
+
+```python
+from cprdspy import make_rotor, rotor_trace, rotor_curvature, rotor_plot_mpl
+
+comp = make_rotor([1, 0.5, 0.3], [5, -7, 11], phase=[0, 0.6, 1.2])
+
+t, x, y = rotor_trace(comp, 0, 2 * np.pi, 2000)
+kappa = rotor_curvature(x, y, t)          # 曲率也有闭式解
+
+# 沿弧长上色：颜色就是「走过的路」
+rotor_plot_mpl(comp, color_by="arc_length", cmap="plasma", linewidth=2)
+```
+
+API 一览：
+
+- **构造**：`make_rotor` / `rotor2d` / `rotor3d` / `rotor_from_spectrum`；类 `Rotor2D`、`RotorComposition`、`Rotor3D`、`Rotor3DComposition`
+- **分析**：`rotor_trace`、`rotor_velocity`、`rotor_acceleration`、`rotor_curvature`、`rotor_torsion`、`rotor_arc_length`、`rotor_total_length`
+- **绘图**：`rotor_plot`（统一入口）、`rotor_plot_mpl` / `rotor_plot_plotly`、`rotor_plot_3d_mpl` / `rotor_plot_3d_plotly`、`plot_rotor_chain`
+- **高维**：`RotorClifford`、`RotorCliffordComposition`（安装 `cprdspy[nd]` 后可用）
+
+#### 3D：三条曲线，一个光球
+
+![Rotor 3D](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotor3d.png)
+
+一个 2D 转子只能在一个平面里转；`plane=["xy", "yz", "zx"]` 把三条曲线钉进三个互相垂直的平面，叠出来就是一个立体光球。负频率（如 `-7`）意味着反向旋转——正反交织，曲线才不会黏在一起。
+
+```python
+from cprdspy import make_rotor, rotor_plot_3d_mpl
+
+comp = make_rotor([0.7, 0.65, 0.6], [4, 5, -7], plane=["xy", "yz", "zx"])
+rotor_plot_3d_mpl(comp, color_by="arc_length", cmap="viridis", figsize=(8, 8))
+```
+
+### 二、Motion：运动学是闭式的
+
+![Motion 预设画廊](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/motion_gallery.png)
+
+转子的轨迹不是「采样出来再拟合」，而是直接写成时间的函数：位置、速度、加速度、曲率都有闭式解，求导不用数值差分。
+
+`MotionRotor` 是椭圆原子（`u`、`v` 两个方向可以不等长），`MotionComposition` 把它们加起来。预设曲线开箱即用：`rose`、`lima_con`、`epitrochoid`、`lissajous`、`trefoil`、`torus_knot`、`ellipse`、`circle`。
+
+```python
+import numpy as np
+from cprdspy.motion import rose, decompose
+
+comp = rose(5)                             # 五瓣玫瑰
+t = np.linspace(0, 2 * np.pi, 2000)
+pos = comp.evaluate(t)                     # (2000, 2)
+
+rebuilt = decompose(pos, n_harmonics=4)    # 只看点，反推转子
+print(len(rebuilt.rotors), "个转子")        # → 2
+```
+
+反编译能力一句话总结：**给它点，还你频谱。** 配套还有 `motion_decompose_manifold`（稀疏流形版）、`motion_rational_rank`（有理秩与闭合判定）、`motion_closure_period`、`motion_period_lattice`、`motion_complexity`、`motion_snap` 与 `motion_gallery`。
+
+### 三、Motion-Rotor：ODE 与 SO(n) 握手
+
+![Hybrid 原子](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/hybrid.png)
+
+有些曲线不是「圆在转」，而是「半径在长、同时角速度在转」——比如螺旋。`HybridAtom` 把这类曲线视为某个线性 ODE 的解：`u`、`v` 是初始方向，`w` 是角速度，`sigma` 是增长/衰减率，`chirp` 是非线性啁啾。配上 `HybridComposition`，二维螺旋和三维环面结可以住在同一个屋檐下。
+
+```python
+import numpy as np
+from cprdspy.motion_rotor import HybridComposition, spiral, torus_knot
+
+# 二维：指数螺旋原子
+comp = HybridComposition([spiral(radius=0.4, omega=2, sigma=0.09)])
+t = np.linspace(0, 6 * np.pi, 3000)
+pos = comp.evaluate(t)                     # (3000, 2)
+
+# 三维：(2,3) 环面结 —— dim 自动变成 3
+knot = torus_knot(p=2, q=3, R=3, r=1.2)
+pts = knot.evaluate(np.linspace(0, 2 * np.pi, 2000))   # (2000, 3)
+```
+
+分解三件套：`hybrid_decompose`（通用）、`hybrid_decompose_fft`（等间隔频谱）、`hybrid_decompose_prony`（非均匀采样 / Prony 法）。`to_hybrid(obj)` 可以把 rotor / motion 对象一键迁移到统一内核，全部预设共用同一套 `evaluate` / `velocity` / `curvature` 接口。
+
+### 四、Cycloid：摆线宇宙重写
+
+摆线是「圆在滚动」的故事：轮缘一点画出摆线，轮内一点画出次摆线，轮外一点画出延伸摆线。0.3.5 把整个家族重写并补齐：
+
+- **平面**：`cycloid`、`trochoid`、`epicycloid`、`hypocycloid`、`cycloid_ring` / `cycliod_ring`（保留旧拼写别名）
+- **圆环**：`torus`、`torus_helix`、`torus_knot`、`torus_knot_link_count`
+- **球面与线圈**：`sphere_cycloid`、`rodin_coil`
+- **傅里叶**：`fourier`、`fourier_r`、`fourier_epicycles`、`fourier_copilot`、`fourier_3d`、`hyper_fourier`、`fourier_coefficients`、`fourier_reconstruct`
+- **微分几何**：`curvature_torsion`、`plot_curvature`
+
+```python
+import matplotlib.pyplot as plt
+from cprdspy import trochoid, fourier_epicycles
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.set_aspect("equal")
+
+trochoid(r1=2, w1=3, r2=1, w2=5, ax=ax)     # 双圆次摆线
+fourier_epicycles(R=[1, 0.4, 0.25],
+                  A=[3, 7, 13],
+                  phi=[0, 1, 2], ax=ax)      # 频谱直接画成外摆线
+```
+
+### 五、Flowers：任意宽度的花
+
+![flowers_any](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/flowers_any.png)
+
+经典 `flowers` 的花瓣是一段固定圆弧，形状由 `(R, r)` 决定；新版 `flowers_any` 用 `(r, d)` 参数化花瓣的「宽度」——`d` 越大花瓣越胖，`d` 越小越尖。四个变体各管一路：
+
+- `flowers_any` — 线稿本体
+- `flowers_any_fill` — 填充版，支持逐层配色
+- `flowers_any_reg` — 规整版，花瓣逐层收窄，几何感更强
+- `flowers_any_rot` — 旋转版，`theta` 控制相位、`rotation` 控制整体转角
+
+```python
+from cprdspy.CPR_matplotlib import flowers_any, flowers_any_fill, flowers_any_rot
+
+flowers_any(r=1, d=0.5, ratio=1.414, M=3, N=12, color="#ffd166")
+flowers_any_fill(r=1, d=0.5, M=3, N=8, fill_color="#ff8c42", fill_alpha=0.35)
+flowers_any_rot(r=1, d=0.5, M=3, N=12, theta=21.5, use_degree=True, rotation=15)
+```
+
+## 经典八模块，仍是底座
+
+![经典模块](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/modules_grid.png)
+
+新内核并没有推翻旧世界——它们站在八个经典模块之上。CPR_matplotlib 覆盖 50+ 个绘图函数：
 
 | 模块 | 功能 | 核心函数 |
 |------|------|----------|
@@ -45,362 +214,77 @@ CPR_matplotlib 包含 **8 个绘图模块**，覆盖 50+ 个绘图函数：
 | **Dots** | 点阵系统 | `n_dots`, `Dots`, `n_dots_array`, `draw_dots` |
 | **Lines** | 连线系统 | `connect`, `connect_all`, `multi_polygon`, `metatron_cube` |
 
----
-
-## 一、花朵模块 (Flowers)
-
-绘制各种风格的花瓣和花朵图案。
-
-![Flowers](docs/images/flowers.png)
-
-### 基础花朵
+导入约定：
 
 ```python
-from cprdspy.CPR_matplotlib import *
+# 方式 1：顶层导入，经典函数带 _mpl 后缀
+from cprdspy import flowers_mpl, arc_rotate_mpl, star_mpl, draw_dots_mpl
 
-# 经典 4 瓣花
-flowers(R=1, r=1, n=4, color="#e74c3c")
+# 方式 2：子包原名导入，无后缀
+from cprdspy.CPR_matplotlib import flowers, arc_rotate, star, draw_dots
 
-# 6 瓣花（r < R 产生内凹效果）
-flowers(R=1, r=0.6, n=6, color="#f39c12")
-
-# 多层嵌套花（ratio 控制逐层缩放，M 控制层数）
-flowers(R=1, r=1, n=4, ratio=1.3, M=3, N=12, color="blue")
+# 新模块：顶层直接按原名导出
+from cprdspy import make_rotor, rotor_plot_mpl
+from cprdspy.motion import rose, decompose
+from cprdspy.motion_rotor import HybridAtom, torus_knot
 ```
 
-### 椭圆花瓣
+几行经典组合，感受一下：
 
 ```python
-# 椭圆花瓣花
-oval_flower(a=1.5, b=0.6, d=0.3, n=6, color="#9b59b6")
+from cprdspy import (arc_rotate_mpl, stars_mpl, draw_dots_mpl,
+                     n_dots_mpl, connect_all_mpl, draw_lines_mpl)
 
-# 旋转模式版本
-oval_flower_a(a=1, b=0.6, d=0.3, n=6, color="#3498db")
-
-# 单瓣椭圆花瓣
-oval_petal(a=1.5, b=0.7, d=0.3, rotation=30, color="#e67e22")
-```
-
-### 圆形花瓣
-
-```python
-# 单瓣圆形花瓣
-flower_petal(R=1, r=0.8, n=5, rotation=30, color="#2ecc71")
-```
-
-**参数说明：**
-- `R` — 花瓣外接圆半径
-- `r` — 花瓣弧半径（r > R·sin(π/n) 才能正常绘制）
-- `n` — 花瓣数量
-- `ratio` — 多层缩放比例
-- `M` — 层数
-- `N` — 每层花瓣数
-
----
-
-## 二、圆形模块 (Circles)
-
-绘制圆、椭圆、同心圆等基础图形。
-
-![Circles](docs/images/circles.png)
-
-```python
-from cprdspy.CPR_matplotlib import *
-
-# 基础圆
-circle(radius=1, color="#e74c3c")
-
-# 同心圆（等差/等比模式）
-concentric_circles(n=5, radius=0.8, param=0.5, mode="arithmetic", color="#2ecc71")
-
-# 同心椭圆
-concentric_ellipse(n=4, a=1.5, b=0.6, param=0.4, color="#f39c12")
-
-# 椭圆
-ellipse(a=1.5, b=0.8, rotation=30, color="#9b59b6")
-
-# 通过圆心和点画圆
-circle_p(center=(0, 0), point=(1, 0), color="red")
-
-# 实心圆
-draw_circle(radius=1, color="#e67e22")
-```
-
----
-
-## 三、弧线模块 (Arcs)
-
-绘制圆弧、椭圆弧以及可旋转的弧。
-
-![Arcs](docs/images/arcs.png)
-
-### 角度弧
-
-```python
-# 角度制（默认）
-arc(r=1, angle1=30, angle2=180, color="#e74c3c")
-
-# 弧度制
-arc(r=1, angle1=np.pi/6, angle2=np.pi, use_degree=False, color="blue")
-
-# 反向弧
-arc_inverse(r=1, angle1=30, angle2=180, color="#3498db")
-```
-
-### 点定位弧
-
-```python
-# 通过圆心和两点画弧
-arc_point(point1=(1, 0), point2=(0, 1), color="#2ecc71")
-```
-
-### 椭圆弧
-
-```python
-oval_arc(a=2, b=1, angle1=0, angle2=180, angle=30, color="#f39c12")
-```
-
-### 点弧（不连线，只画点）
-
-```python
-# 获取弧上的 12 个等分点
-arc_dot(r=1, angle1=0, angle2=360, points=12, marker="o", color="#9b59b6")
-```
-
-### 可旋转弧
-
-`arc_rotate` 将弧的 `angle2` 端点固定在 `center`，然后绕原点旋转指定角度。非常适合画旋转对称的弧花！
-
-```python
-# 8 条弧围绕原点均匀旋转
+# 8 条弧绕原点旋转，拼成一朵弧花
 for i in range(8):
-    arc_rotate(center=(0, 0), angle1=30, angle2=150,
-               rotation=i * 45, color="#e67e22", linewidth=2)
+    arc_rotate_mpl(center=(0, 0), angle1=30, angle2=150,
+                   rotation=i * 45, color="#e67e22", linewidth=2)
 
-# center 非原点时，弧的一端固定在 center 位置
-for i in range(12):
-    arc_rotate(center=(1, 1), angle1=45, angle2=135,
-               rotation=i * 30, direction="ccw", color="red", linewidth=2)
+# 多层星形
+stars_mpl(R=1, r=1, n=5, ratio=1.3, M=3, N=12, color="#3498db")
+
+# 点阵全连接（梅塔特隆式满图）
+draw_dots_mpl(n_dots_mpl(n=8, R=1), color="#e74c3c")
+draw_lines_mpl(connect_all_mpl(n_dots_mpl(n=8, R=1)),
+               color="#3498db", linewidth=1)
 ```
-
-**参数说明：**
-- `angle1` / `angle2` — 起始/终止角度（支持角度制和弧度制）
-- `center` — 弧的 `angle2` 端固定位置
-- `rotation` — 绕原点的旋转角度
-- `direction` — `"ccw"` 逆时针 / `"cw"` 顺时针
-
----
-
-## 四、螺旋线模块 (Spirals)
-
-绘制对数螺线、n 边形螺线及马蹄莲图案。
-
-![Spirals](docs/images/spirals.png)
-
-### 对数螺线
-
-```python
-# 基本对数螺线
-logSpiral(n=4, a=1, b=1, cyc=1, color="#e74c3c")
-
-# n 边形螺线
-nSpiral(n=4, a=1, N=4, cyc=1, color="#3498db")
-
-# 多头螺线
-nSpirals(n=5, N=4, cyc=1.5, color="#2ecc71")
-```
-
-### 马蹄莲
-
-```python
-# 单片马蹄莲花瓣
-calla_petal(n=4, a=1, cyc=1.25, color="#f39c12")
-
-# 完整马蹄莲
-calla(n=4, a=1, cyc=1.25, N=12, colors=["#9b59b6"] * 12)
-```
-
-### 旋转叠加
-
-```python
-# 多个旋转的螺线叠加
-for i in range(8):
-    logSpiral(n=3, a=1, b=1, cyc=0.3, theta=i * 45, color="#e67e22")
-```
-
-**参数说明：**
-- `n` — 对称数（花瓣数）
-- `cyc` — 周期数
-- `theta` — 相位偏移
-- `N` — 螺线头数（nSpiral/nSpirals/calla）
-
----
-
-## 五、波形模块 (Waves)
-
-绘制美丽的波形图案，基于圆上点的位移生成。
-
-![Waves](docs/images/waves.png)
-
-```python
-from cprdspy.CPR_matplotlib import *
-
-# 等差波形
-wave_ari(A=0.2, F=4, P=12, color="#e74c3c")
-
-# 等比波形
-wave_geo(A=0.15, F=4, P=12, color="#3498db")
-
-# 通用波形（mode 参数控制等差/等比）
-wave(A=0.2, F=4, P=12, mode="geometric", color="#2ecc71")
-
-# 波形叠加
-wave_wave(A=0.15, F=4, P=12, color="#f39c12")
-```
-
-**参数说明：**
-- `A` — 振幅系数
-- `F` — 频率（波形层数）
-- `P` — 每层点数
-- `R` — 基础圆半径
-- `show_center` — 是否显示中心圆
-
----
-
-## 六、星形模块 (Stars)
-
-绘制多层旋转的星形图案。
-
-![Stars](docs/images/stars.png)
-
-```python
-from cprdspy.CPR_matplotlib import *
-
-# 单层星形
-star(R=1, r=1, n=6, N=12, color="#e74c3c")
-
-# 多层星形（ratio 控制缩放，M 控制层数）
-stars(R=1, r=1, n=5, ratio=1.3, M=3, N=12, color="#3498db")
-
-# 更多层数
-stars(R=1, r=1, n=7, ratio=1.2, M=5, N=14, color="#2ecc71")
-```
-
----
-
-## 七、点阵模块 (Dots)
-
-灵活的点阵系统，支持 `+` 运算符拼接。
-
-![Dots](docs/images/dots.png)
-
-```python
-from cprdspy.CPR_matplotlib import *
-
-# 圆形点阵
-draw_dots(n_dots(n=12, R=1), color="#e74c3c")
-
-# 椭圆点阵
-draw_dots(n_dots(n=8, R=1, shape="ellipse", a=1.5, b=0.6), color="#2ecc71")
-
-# Dots 拼接（+ 运算符）
-dots = n_dots(4, 1) + n_dots(6, 1.5) + n_dots(12, 2)
-draw_dots(dots, color="#3498db")
-
-# 圆形点阵数组
-draw_n_dots_array(n=6, m=3, R=1, color="#f39c12")
-
-# 多层同心圆点阵
-draw_dots(n_dots(24, 1) + n_dots(24, 1.5) + n_dots(24, 2), color="#1abc9c")
-```
-
-**核心概念：**
-- `Dots` — 点集容器，支持 `+` 拼接
-- `n_dots(n, R)` — 生成 n 个等分点
-- `n_dots_array(n, m, R)` — 生成多层点阵
-- `shape` — 支持 `"circle"`, `"ellipse"`, `"superellipse"`
-
----
-
-## 八、线条模块 (Lines)
-
-基于点阵的连线系统，可绘制多边形、全连接图、梅塔特隆立方体等。
-
-![Lines](docs/images/lines.png)
-
-```python
-from cprdspy.CPR_matplotlib import *
-
-# 正多边形
-draw_lines(connect(n_dots(6, 1), closed=True), color="#e74c3c")
-
-# 全连接图（connect_all）
-draw_lines(connect_all(n_dots(8, 1)), color="#3498db", linewidth=1)
-
-# 多层正多边形
-draw_multi_polygon(n=4, m=6, R=1, color="#2ecc71")
-
-# 梅塔特隆立方体
-draw_metatron_cube(n=6, m=3, color="#f39c12")
-
-# 水晶立方体
-draw_krystal_cube(n=6, m=4, color="#9b59b6")
-
-# 卍字螺旋
-draw_swastika(n=6, R=1, color="#e67e22")
-```
-
-**核心概念：**
-- `Lines` — 线段容器，支持 `+` 拼接
-- `connect(dots, closed=True)` — 按顺序连接点
-- `connect_all(dots)` — 全连接（每对点之间）
-- `metatron_cube` — 多层圆上点的全连接
-- `krystal_cube` — 点阵全连接
-
----
 
 ## 全局配置
 
-cprdspy 提供全局配置系统，支持主题切换和样式统一调整：
+cprdspy 提供全局配置系统，支持主题切换与样式统一调整：
 
 ```python
-from cprdspy import config, set_theme, get_available_themes
+from cprdspy import config, set_theme, get_available_themes, reset_config
 
-# 查看可用主题
-print(get_available_themes())  # ['default', 'dark', 'light', ...]
+print(get_available_themes())   # ['default', 'dark', 'light', ...]
 
-# 设置主题
 set_theme("dark")
-
-# 自定义配置
 config.line_width = 3
 config.opacity = 0.8
 config.show_grid = True
 
-# 重置配置
 reset_config()
 ```
-
----
 
 ## 项目结构
 
 ```
 cprdspy/
 ├── cprdspy/
-│   ├── __init__.py              # 顶层 API 导出
+│   ├── __init__.py              # 顶层 API 导出（235 个名字）
 │   ├── config.py                # 全局配置系统
-│   ├── CPR_matplotlib/          # Matplotlib 绘图模块
-│   │   ├── Flowers/             #   花朵模块
-│   │   ├── Circles/             #   圆形模块
-│   │   ├── Arcs/                #   弧线模块
-│   │   ├── Spirals/             #   螺旋线模块
-│   │   ├── Waves/               #   波形模块
-│   │   ├── Stars/               #   星形模块
-│   │   ├── Dots/                #   点阵模块
-│   │   └── Lines/               #   线条模块
+│   ├── rotor/                   # 旋转内核：2D / 3D / Clifford
+│   ├── motion/                  # 运动内核：闭式运动学 + 稀疏反编译
+│   ├── motion_rotor/            # 统一内核：HybridAtom = ODE 解 + SO(n) 轨道
+│   ├── CPR_matplotlib/          # 经典绘图模块
+│   │   ├── Flowers/             #   花朵（含 flowers_any 任意宽度系列）
+│   │   ├── Circles/  Arcs/  Spirals/  Waves/  Stars/  Dots/  Lines/
+│   │   └── Cycloid/             #   摆线 / 环面螺旋 / 傅里叶外摆线
 │   └── CPR_plotly/              # Plotly 交互式绘图模块
-└── examples/                    # 示例 Notebook
+├── cprds-js/                    # 与 Python 端形态学对齐的 JS 子项目
+├── docs/                        # 文档与 README 配图
+├── examples/                    # 示例 Notebook
+└── tests/                       # 单元测试
 ```
 
 ## 许可证

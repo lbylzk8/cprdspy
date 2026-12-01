@@ -246,17 +246,100 @@ from .CPR_matplotlib.Lines.line import (
 
 from .CPR_matplotlib.Stars.star import star as star_mpl, stars as stars_mpl
 
-# Rotor 模块 — CPR 内核
+# Cycloid 模块 — 摆线 / 环面螺旋 / 傅里叶外摆线
+from .CPR_matplotlib.Cycloid import (
+    cycloid,
+    trochoid,
+    cycloid_ring,
+    cycliod_ring,
+    epicycloid,
+    hypocycloid,
+    torus,
+    torus_helix,
+    torus_knot,
+    torus_knot_link_count,
+    rodin_coil,
+    sphere_cycloid,
+    func,
+    fourier,
+    fourier_r,
+    fourier_epicycles,
+    fourier_copilot,
+    fourier_3d,
+    hyper_fourier,
+    fourier_coefficients,
+    fourier_reconstruct,
+    curvature_torsion,
+    plot_curvature,
+)
+
+# Rotor 模块 — CPR 内核（2D / 3D / Clifford）
 try:
     from .rotor import (
         Rotor2D,
         RotorComposition,
+        Rotor3D,
+        Rotor3DComposition,
+        rotor as make_rotor,
+        rotor2d,
+        rotor3d,
+        rotor_from_spectrum,
         trace as rotor_trace,
+        trace_nd as rotor_trace_nd,
+        compute_velocity as rotor_velocity,
+        compute_acceleration as rotor_acceleration,
         compute_curvature as rotor_curvature,
+        compute_torsion as rotor_torsion,
+        arc_length as rotor_arc_length,
+        total_length as rotor_total_length,
         rotor_plot,
         rotor_plot_mpl,
         rotor_plot_plotly,
+        rotor_plot_3d,
+        rotor_plot_3d_mpl,
+        rotor_plot_3d_plotly,
         plot_rotor_chain,
+    )
+except ImportError:
+    pass
+
+# nD 核心类（Clifford 代数，可选依赖 clifford）
+try:
+    from .rotor import RotorClifford, RotorCliffordComposition
+except ImportError:
+    pass
+
+# motion 模块 — 运动内核（椭圆原子 + 闭式运动学 + 稀疏反编译）
+try:
+    from .motion import (
+        MotionRotor,
+        MotionComposition,
+        Curve as MotionCurve,
+        Arc as MotionArc,
+        decompose as motion_decompose,
+        decompose_manifold as motion_decompose_manifold,
+        decomposition_error as motion_decomposition_error,
+        complexity as motion_complexity,
+        gallery as motion_gallery,
+        snap as motion_snap,
+        closure_period as motion_closure_period,
+        period_lattice as motion_period_lattice,
+        rational_rank as motion_rational_rank,
+    )
+except ImportError:
+    pass
+
+# motion_rotor 模块 — 统一运动内核（HybridAtom = ODE 解 + SO(n) 轨道）
+try:
+    from .motion_rotor import (
+        HybridAtom,
+        HarmonicAtom,
+        HybridComposition,
+        decompose as hybrid_decompose,
+        decompose_fft as hybrid_decompose_fft,
+        decompose_prony as hybrid_decompose_prony,
+        gallery as hybrid_gallery,
+        to_hybrid,
     )
 except ImportError:
     pass
@@ -443,7 +526,80 @@ __all__ = [
     # 星形模块 (matplotlib)
     "star_mpl",
     "stars_mpl",
-    # 波形模块
+    # Cycloid 模块 — 摆线 / 环面螺旋 / 傅里叶外摆线
+    "cycloid",
+    "trochoid",
+    "cycloid_ring",
+    "cycliod_ring",
+    "epicycloid",
+    "hypocycloid",
+    "torus",
+    "torus_helix",
+    "torus_knot",
+    "torus_knot_link_count",
+    "rodin_coil",
+    "sphere_cycloid",
+    "func",
+    "fourier",
+    "fourier_r",
+    "fourier_epicycles",
+    "fourier_copilot",
+    "fourier_3d",
+    "hyper_fourier",
+    "fourier_coefficients",
+    "fourier_reconstruct",
+    "curvature_torsion",
+    "plot_curvature",
+    # Rotor 模块 — 2D / 3D 核心类与工厂
+    "Rotor2D",
+    "RotorComposition",
+    "Rotor3D",
+    "Rotor3DComposition",
+    "make_rotor",
+    "rotor2d",
+    "rotor3d",
+    "rotor_from_spectrum",
+    # Rotor 模块 — 采样与分析
+    "rotor_trace",
+    "rotor_trace_nd",
+    "rotor_velocity",
+    "rotor_acceleration",
+    "rotor_curvature",
+    "rotor_torsion",
+    "rotor_arc_length",
+    "rotor_total_length",
+    # Rotor 模块 — 可视化
+    "rotor_plot",
+    "rotor_plot_mpl",
+    "rotor_plot_plotly",
+    "rotor_plot_3d",
+    "rotor_plot_3d_mpl",
+    "rotor_plot_3d_plotly",
+    "plot_rotor_chain",
+    # motion 模块 — 运动内核
+    "MotionRotor",
+    "MotionComposition",
+    "MotionCurve",
+    "MotionArc",
+    "motion_decompose",
+    "motion_decompose_manifold",
+    "motion_decomposition_error",
+    "motion_complexity",
+    "motion_gallery",
+    "motion_snap",
+    "motion_closure_period",
+    "motion_period_lattice",
+    "motion_rational_rank",
+    # motion_rotor 模块 — 统一运动内核
+    "HybridAtom",
+    "HarmonicAtom",
+    "HybridComposition",
+    "hybrid_decompose",
+    "hybrid_decompose_fft",
+    "hybrid_decompose_prony",
+    "hybrid_gallery",
+    "to_hybrid",
+    # 波形模块 (matplotlib)
     "wave_mpl",
     "wave_fill_mpl",
     "wave_wave_mpl",
@@ -453,5 +609,10 @@ __all__ = [
     "wave_geo_mpl",
     "wave_geo_fill_mpl",
 ]
+
+# Clifford 代数相关的 nD 核心类：仅在安装了可选依赖 clifford 时导出
+if "RotorClifford" in globals():
+    __all__ += ["RotorClifford", "RotorCliffordComposition"]
+
 # 版本信息
 __version__ = "0.3.5"
