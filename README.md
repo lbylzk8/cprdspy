@@ -236,7 +236,7 @@ from cprdspy.motion import rose, decompose
 from cprdspy.motion_rotor import HybridAtom, torus_knot
 ```
 
-顶层 `cprdspy.__all__` 目前共 **370** 个名字：经典 plotly 版（原名）、`_mpl` 版、`_plt` 版、
+顶层 `cprdspy.__all__` 目前共 **372** 个名字：经典 plotly 版（原名）、`_mpl` 版、`_plt` 版、
 中文接口（原名）、以及 rotor / motion / motion_rotor 内核。三个后缀可以并排使用：
 
 ```python
@@ -289,7 +289,7 @@ reset_config()
 ```
 cprdspy/
 ├── cprdspy/
-│   ├── __init__.py              # 顶层 API 导出（370 个名字：原名 / _mpl / _plt / 中文）
+│   ├── __init__.py              # 顶层 API 导出（372 个名字：原名 / _mpl / _plt / 中文）
 │   ├── config.py                # 全局配置系统
 │   ├── rotor/                   # 旋转内核：2D / 3D / Clifford
 │   ├── motion/                  # 运动内核：闭式运动学 + 稀疏反编译
