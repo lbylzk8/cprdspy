@@ -134,7 +134,7 @@ def make_hero():
     fig.text(0.068, 0.50, "圈 · 点 · 圆", color=ACCENT, fontsize=26, family=CJK)
     fig.text(0.068, 0.415, "用旋转，生成几何；用公式，点亮艺术", color=MUTED,
              fontsize=15, family=CJK)
-    fig.text(0.068, 0.335, "v0.3.5    rotor · motion · flowers", color="#5b6b80",
+    fig.text(0.068, 0.335, "v0.3.6    rotor · motion · flowers", color="#5b6b80",
              fontsize=11, family="DejaVu Sans")
 
     # accent rule
