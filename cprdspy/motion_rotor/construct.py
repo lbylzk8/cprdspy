@@ -106,16 +106,13 @@ def chirp_atom(a: float = 1.0, b: float = 1.0, omega: float = 1.0,
 
 def rose(k: int = 5, scale: float = 1.0, center=None) -> HybridComposition:
     """玫瑰线 r = cos(kθ) —— 两个圆原子的叠加！
-    恒等式：cos(kθ)·(cosθ, sinθ)
-          = ½(cos((k+1)θ), sin((k+1)θ)) + ½(cos((k-1)θ), -sin((k-1)θ))
-
-    所以玫瑰线正好是两个圆（C=½, ω=k±1）的叠加。
+    恒等式：cos(kθ)·(cosθ, sinθ) = ½·(cos((k+1)θ), sin((k+1)θ)) + ½·(cos((1-k)θ), sin((1-k)θ))
+    直接对 C = 0.5（正实数），所以 atom2 的 phase 应为 0 且 ω = -(k-1)。
     k 奇：闭合周期 π，花瓣数 = k；k 偶：周期 2π，花瓣数 = 2k。
     """
     r1 = scale * 0.5
     atom1 = circle(r1, k + 1, 0, dim=2)
-    # 第二个圆：ω = -(k-1)（翻正后是 k-1），u 的 y 反号 = v 翻负
-    atom2 = circle(r1, -(k - 1), np.pi, dim=2)
+    atom2 = circle(r1, -(k - 1), 0, dim=2)
     offset = np.zeros(2) if center is None else np.asarray(center, dtype=float)
     return HybridComposition([atom1, atom2], offset)
 
@@ -172,15 +169,24 @@ def torus(R: float = 3.0, r: float = 1.0, p: int = 5, q: int = 7,
 
 def torus_knot(p: int = 2, q: int = 3, R: float = 3.0, r: float = 1.0,
                center=None) -> HybridComposition:
-    """环面纽结：环面的对角切片 θ₁ = θ₂ = t。
-    等价于 3 个原子的叠加（频率 ω = (p+q, 0), (p, q), (0, q)）——
-    但用 motion 的构造函数更直接。"""
-    # 用 3D 圆叠加近似（与 motion/construct.py 同构）
-    atom1 = circle(R + r, p + q, 0, dim=3, plane="xz")
-    atom2 = circle(r, p, 0, dim=3, plane="xy")
-    atom3 = circle(r, q, 0, dim=3, plane="yz")
+    """环面纽结：环面的对角切片 u = v。
+    在 motion_rotor 语言里就是 torus 的 4 个原子在 u=v=t 下的参数域等价物。
+    对每个 torus 原子 ω=(a,b)，对角切片后的频率 = a+b，u,v 保持不变。
+    这样得到 d=1 的 HybridComposition，求值精确等于 torus(np.column_stack([t, t]))。
+    """
+    tor = torus(R, r, p, q)
+    knot_atoms = []
+    for a in tor.atoms:
+        omega_new = float(a.w[0] + a.w[1])  # ω·(t,t) = (a+b)·t
+        # param_dim 变了，sigma/chirp 需要广播到 1 维
+        sigma_scalar = float(a.sigma[0]) if a.sigma.size > 0 else 0.0
+        chirp_scalar = float(a.chirp[0]) if a.chirp.size > 0 else 0.0
+        knot_atoms.append(HybridAtom(
+            a.u, a.v, omega_new, center=a.center,
+            sigma=sigma_scalar, chirp=chirp_scalar,
+        ))
     offset = np.zeros(3) if center is None else np.asarray(center, dtype=float)
-    return HybridComposition([atom1, atom2, atom3], offset)
+    return HybridComposition(knot_atoms, offset)
 
 
 def gyro(radius: float = 1.0, omega1: float = 1.0, omega2: float = 5.0,
