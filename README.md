@@ -80,6 +80,7 @@ rotor_plot_mpl(comp, color_by="arc_length", cmap="plasma", linewidth=2)
 `make_rotor(1, 1)` 是最朴素的圆；`make_rotor([1, 0.5, 0.3], [5, -7, 11])` 让三枚不同频率的圆开始「打架」，叠加出的曲线带着内摆线般的花纹。所谓复杂图形，常常只是几个圆在同时说话。
 
 ```python
+import numpy as np
 from cprdspy import make_rotor, rotor_trace, rotor_curvature, rotor_plot_mpl
 
 comp = make_rotor([1, 0.5, 0.3], [5, -7, 11], phase=[0, 0.6, 1.2])
@@ -223,10 +224,27 @@ from cprdspy import flowers_mpl, arc_rotate_mpl, star_mpl, draw_dots_mpl
 # 方式 2：子包原名导入，无后缀
 from cprdspy.CPR_matplotlib import flowers, arc_rotate, star, draw_dots
 
+# 方式 3：plotly1 实现带 _plt 后缀（与 _mpl 成对）
+from cprdspy import flowers_plt, arc_plt, circle_plt   # = CPR_plotly1 的 flowers_plotly / arc_plotly / circle_plotly
+
+# 方式 4：中文接口按原名导出（也是 cprdspy.CPR_cn 的同一批对象）
+from cprdspy import 花, 圆, 弧, 画板, 是, 否
+
 # 新模块：顶层直接按原名导出
 from cprdspy import make_rotor, rotor_plot_mpl
 from cprdspy.motion import rose, decompose
 from cprdspy.motion_rotor import HybridAtom, torus_knot
+```
+
+顶层 `cprdspy.__all__` 目前共 **370** 个名字：经典 plotly 版（原名）、`_mpl` 版、`_plt` 版、
+中文接口（原名）、以及 rotor / motion / motion_rotor 内核。三个后缀可以并排使用：
+
+```python
+import cprdspy
+
+cprdspy.flowers_mpl(n=6)        # matplotlib 静态图
+cprdspy.flowers_plt(n=6)        # plotly 交互图（CPR_plotly1）
+cprdspy.花(n=6)                 # 中文接口（matplotlib）
 ```
 
 几行经典组合，感受一下：
@@ -271,20 +289,45 @@ reset_config()
 ```
 cprdspy/
 ├── cprdspy/
-│   ├── __init__.py              # 顶层 API 导出（235 个名字）
+│   ├── __init__.py              # 顶层 API 导出（370 个名字：原名 / _mpl / _plt / 中文）
 │   ├── config.py                # 全局配置系统
 │   ├── rotor/                   # 旋转内核：2D / 3D / Clifford
 │   ├── motion/                  # 运动内核：闭式运动学 + 稀疏反编译
 │   ├── motion_rotor/            # 统一内核：HybridAtom = ODE 解 + SO(n) 轨道
-│   ├── CPR_matplotlib/          # 经典绘图模块
+│   ├── CPR_matplotlib/          # 经典绘图模块（_mpl）
 │   │   ├── Flowers/             #   花朵（含 flowers_any 任意宽度系列）
 │   │   ├── Circles/  Arcs/  Spirals/  Waves/  Stars/  Dots/  Lines/
 │   │   └── Cycloid/             #   摆线 / 环面螺旋 / 傅里叶外摆线
-│   └── CPR_plotly/              # Plotly 交互式绘图模块
+│   ├── CPR_plotly/              # Plotly 绘图模块（原名导出）
+│   ├── CPR_plotly1/             # Plotly 绘图模块（顶层以 _plt 后缀导出）
+│   └── CPR_cn/                  # 中文接口（顶层以原名导出）
 ├── cprds-js/                    # 与 Python 端形态学对齐的 JS 子项目
 ├── docs/                        # 文档与 README 配图
 ├── examples/                    # 示例 Notebook
 └── tests/                       # 单元测试
+```
+
+## 文档地图
+
+每个子目录都有自己的 README，讲清"这批函数怎么用、参数怎么填、图怎么显示/保存"。
+新手最常卡的一步——**plotly 版函数只返回 trace 列表，必须自己装进 `go.Figure` 才会出图**——在
+[CPR_plotly1 总览](cprdspy/CPR_plotly1/README.md) 和每个 `_plt` 子目录里都有完整示例。
+
+| 后端 | 总览 | 子目录 |
+|---|---|---|
+| matplotlib（`_mpl`） | [CPR_matplotlib](cprdspy/CPR_matplotlib/README.md) | [Circles](cprdspy/CPR_matplotlib/Circles/README.md) · [Arcs](cprdspy/CPR_matplotlib/Arcs/README.md) · [Spirals](cprdspy/CPR_matplotlib/Spirals/README.md) · [Waves](cprdspy/CPR_matplotlib/Waves/README.md) · [Stars](cprdspy/CPR_matplotlib/Stars/README.md) · [Dots](cprdspy/CPR_matplotlib/Dots/README.md) · [Lines](cprdspy/CPR_matplotlib/Lines/README.md) · [Flowers](cprdspy/CPR_matplotlib/Flowers/README.md) · [Cycloid](cprdspy/CPR_matplotlib/Cycloid/README.md) · [Move](cprdspy/CPR_matplotlib/Move/README.md) |
+| plotly（`_plt`） | [CPR_plotly1](cprdspy/CPR_plotly1/README.md) | [Arcs](cprdspy/CPR_plotly1/Arcs/README.md) · [Circles](cprdspy/CPR_plotly1/Circles/README.md) · [Dots](cprdspy/CPR_plotly1/Dots/README.md) · [Flowers](cprdspy/CPR_plotly1/Flowers/README.md) · [Lines](cprdspy/CPR_plotly1/Lines/README.md) · [Spirals](cprdspy/CPR_plotly1/Spirals/README.md) · [Stars](cprdspy/CPR_plotly1/Stars/README.md) · [Waves](cprdspy/CPR_plotly1/Waves/README.md) |
+| plotly 早期版（原名） | [CPR_plotly](cprdspy/CPR_plotly/README.md) | [Arcs](cprdspy/CPR_plotly/Arcs/README.md) · [Circles](cprdspy/CPR_plotly/Circles/README.md) · [Dots](cprdspy/CPR_plotly/Dots/README.md) · [Flowers](cprdspy/CPR_plotly/Flowers/README.md) · [Lines](cprdspy/CPR_plotly/Lines/README.md) · [Spheres](cprdspy/CPR_plotly/Spheres/README.md) · [Spirals](cprdspy/CPR_plotly/Spirals/README.md) · [Stars](cprdspy/CPR_plotly/Stars/README.md) · [Waves](cprdspy/CPR_plotly/Waves/README.md) |
+| 中文接口 | [CPR_cn](cprdspy/CPR_cn/README.md) | 圆 / 弧 / 花 / 点 / 线 / 螺旋 / 波 / 星 |
+| 计算内核 | [rotor](cprdspy/rotor/README.md) · [motion](cprdspy/motion/README.md) · [motion_rotor](cprdspy/motion_rotor/README.md) | — |
+| 应用与 JS | [Web_App](cprdspy/Web_App/README.md) · [CPR_Dashborad](cprdspy/CPR_Dashborad/README.md) · [CPR_3D](cprdspy/CPR_3D/README.md) · [cprds-js](cprds-js/README.md) · [CPR_js](cprdspy/CPR_js/README.md) | — |
+
+包内导航（按目录看全部 README）：[cprdspy/README.md](cprdspy/README.md)。
+
+文档里的 `python` 代码块都可以直接执行，仓库带一个校验脚本：
+
+```bash
+python tools/check_readme_snippets.py        # 跑通所有 README 里的示例
 ```
 
 ## 许可证
