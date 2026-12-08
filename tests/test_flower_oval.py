@@ -1,0 +1,224 @@
+"""椭圆花瓣 oval_petal 的几何回归测试。
+
+一片椭圆花瓣是两个椭圆
+
+    (x/a)² + (y - d/2)²/b² = 1      （上椭圆，中心 (0, +d/2)）
+    (x/a)² + (y + d/2)²/b² = 1      （下椭圆，中心 (0, -d/2)）
+
+的公共部分（透镜形）。两椭圆只在 y = 0 上相交，交点为 x = ±x0，x0 = a·sin β，
+其中椭圆参数角必须满足
+
+    b·cos β = d / 2      即      β = arccos(d / (2b))
+
+旧实现用 tan β = (b/a)·√(4a²−d²)/d，只有当 a = b 时才等价于上式；a ≠ b 时两段弧
+到不了 y = 0，花瓣尖端会留缝（a=3, b=1, d=1.8 时缝宽约 0.43，是瓣长的 14%）。
+本文件把"闭合"与"落点"钉成断言，防止再次漂移。
+"""
+
+import importlib
+import unittest
+
+import matplotlib
+
+matplotlib.use("Agg")  # 无头后端，测试时不弹窗
+import matplotlib.pyplot as plt
+import numpy as np
+
+from cprdspy.CPR_matplotlib.Flowers.flower import (
+    oval_flower,
+    oval_petal,
+    oval_petal_a,
+    oval_petal_beta,
+    oval_petal_fill,
+)
+
+# 注意：CPR_plotly1.Flowers 包里导出了一个同名的 flower 函数，会遮住同名模块，
+# 所以这里按模块路径取，而不是 from ... import flower。
+plotly_flower = importlib.import_module("cprdspy.CPR_plotly1.Flowers.flower")
+cn_flower = importlib.import_module("cprdspy.CPR_cn.花")
+cn_oval_petal = cn_flower.椭圆花瓣
+
+# (a, b, d)：覆盖 a<b、a=b、接近退化 d→2b、以及 d=0
+CASES = [
+    (2.0, 1.0, 0.5),
+    (1.0, 2.0, 0.5),
+    (3.0, 1.0, 1.8),
+    (2.0, 0.7, 1.3),
+    (1.0, 1.0, 1.9),
+    (2.0, 1.0, 0.0),
+]
+
+
+def _arc_endpoints(x, y):
+    return np.array([[x[0], y[0]], [x[-1], y[-1]]])
+
+
+class TestOvalPetalBeta(unittest.TestCase):
+    def test_beta_satisfies_definition(self):
+        for b, d in [(1.0, 0.5), (2.0, 0.5), (1.0, 0.0), (0.7, 1.3), (1.0, 1.999)]:
+            beta = oval_petal_beta(b, d)
+            self.assertAlmostEqual(b * np.cos(beta), d / 2.0, places=12)
+            self.assertAlmostEqual(beta, np.arccos(min(1.0, d / (2.0 * b))), places=14)
+
+    def test_beta_is_independent_of_a(self):
+        # β 只由 b、d 决定；a 只拉伸 x 方向
+        self.assertAlmostEqual(oval_petal_beta(1.0, 0.6), oval_petal_beta(1.0, 0.6), places=15)
+        # 旧公式的错误来源：把 a 写进了反正切，这里确认新实现与 a 无关
+        beta = oval_petal_beta(1.0, 0.6)
+        x0_small_a = 1.0 * np.sin(beta)   # 交点横向位置随 a 线性变化
+        x0_large_a = 5.0 * np.sin(beta)
+        self.assertAlmostEqual(x0_large_a / x0_small_a, 5.0, places=12)
+
+    def test_invalid_d_raises(self):
+        for bad in (2.5, 3.0):  # 2b = 2
+            with self.assertRaises(ValueError):
+                oval_petal_beta(1.0, bad)
+        with self.assertRaises(ValueError):
+            oval_petal_beta(0.0, 0.1)  # b 必须 > 0
+        with self.assertRaises(ValueError):
+            oval_petal_beta(1.0, float("nan"))
+
+    def test_degenerate_d_equals_two_b(self):
+        beta = oval_petal_beta(1.0, 2.0)  # d = 2b 恰好是允许的边界
+        self.assertAlmostEqual(beta, 0.0, places=12)
+
+
+class TestOvalPetalGeometry(unittest.TestCase):
+    def test_arcs_meet_at_lens_vertices(self):
+        for a, b, d in CASES:
+            beta = oval_petal_beta(b, d)
+            x1, y1, x2, y2 = oval_petal(a=a, b=b, d=d, plot=False)
+            p1 = _arc_endpoints(x1, y1)
+            p2 = _arc_endpoints(x2, y2)
+            # y 必须落在 0 上（这正是旧实现失败的地方）
+            np.testing.assert_allclose(p1[:, 1], 0.0, atol=1e-12)
+            np.testing.assert_allclose(p2[:, 1], 0.0, atol=1e-12)
+            # 交点横坐标 = ±a·sin β
+            np.testing.assert_allclose(p1[0, 0], a * np.sin(beta), atol=1e-12)
+            np.testing.assert_allclose(p1[1, 0], -a * np.sin(beta), atol=1e-12)
+            # 两段弧首尾相接：弧1 的起点 = 弧2 的终点，弧1 的终点 = 弧2 的起点
+            np.testing.assert_allclose(p1[0], p2[1], atol=1e-12)
+            np.testing.assert_allclose(p1[1], p2[0], atol=1e-12)
+
+    def test_arcs_lie_on_their_own_ellipse(self):
+        a, b, d = 3.0, 1.0, 1.8
+        x1, y1, x2, y2 = oval_petal(a=a, b=b, d=d, plot=False)
+        # 弧1 的圆心是 (0, -d/2)，弧2 的圆心是 (0, +d/2)
+        np.testing.assert_allclose((x1 / a) ** 2 + ((y1 + d / 2) / b) ** 2, 1.0, atol=1e-9)
+        np.testing.assert_allclose((x2 / a) ** 2 + ((y2 - d / 2) / b) ** 2, 1.0, atol=1e-9)
+
+    def test_closure_under_rotation(self):
+        for a, b, d in [(3.0, 1.0, 1.8), (1.0, 2.0, 0.5)]:
+            for rot in (0, 30, 137.5, 200, 359):
+                for rot_by_center in (True, False):
+                    x1, y1, x2, y2 = oval_petal(
+                        a=a, b=b, d=d, rotation=rot, rot_by_center=rot_by_center,
+                        use_degree=True, plot=False,
+                    )
+                    p1 = _arc_endpoints(x1, y1)
+                    p2 = _arc_endpoints(x2, y2)
+                    # 旋转是等距变换：闭合性必须保持
+                    np.testing.assert_allclose(p1[0], p2[1], atol=1e-12)
+                    np.testing.assert_allclose(p1[1], p2[0], atol=1e-12)
+                    # rot_by_center=True 时整个花瓣绕原点转，瓣尖到原点距离 = a·sin β；
+                    # rot_by_center=False 时花瓣先平移 (a, 0) 再转，两个瓣尖距离是 a(1 ∓ sin β)
+                    beta = oval_petal_beta(b, d)
+                    tip = a * np.sin(beta)
+                    expect = np.array([tip, tip]) if rot_by_center else np.array([a - tip, a + tip])
+                    np.testing.assert_allclose(
+                        np.sort(np.linalg.norm(p1, axis=1)), np.sort(expect), atol=1e-12
+                    )
+
+    def test_d_zero_yields_full_ellipse(self):
+        a, b = 2.0, 1.0
+        x1, y1, x2, y2 = oval_petal(a=a, b=b, d=0.0, plot=False)
+        for x, y in ((x1, y1), (x2, y2)):
+            np.testing.assert_allclose((x / a) ** 2 + (y / b) ** 2, 1.0, atol=1e-12)
+        # 两段半弧拼成完整椭圆：x 的并集覆盖 [-a, a]
+        self.assertAlmostEqual(np.max(np.r_[x1, x2]), a, places=9)
+        self.assertAlmostEqual(np.min(np.r_[x1, x2]), -a, places=9)
+
+    def test_oval_petal_a_passes_consistent_angles(self):
+        """oval_petal_a 不给 plot 开关，用记录器检查它传给 oval_arc 的角度。"""
+        import importlib
+
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        for use_degree in (True, False):
+            for a, b, d in CASES:
+                calls = []
+                original = flower_mod.oval_arc
+                flower_mod.oval_arc = lambda *args, **kw: calls.append((args, kw))
+                try:
+                    oval_petal_a(a, b, d, use_degree=use_degree)
+                finally:
+                    flower_mod.oval_arc = original
+                self.assertEqual(len(calls), 2)
+                beta = oval_petal_beta(b, d)
+                for args, kw in calls:
+                    angle1, angle2 = args[2], args[3]
+                    self.assertEqual(kw["use_degree"], use_degree)
+                    if use_degree:  # 角度制：弧的半张角应等于 deg(β)
+                        half = (angle2 - angle1) / 2.0
+                        self.assertAlmostEqual(half, np.rad2deg(beta), places=9)
+                    else:
+                        half = (angle2 - angle1) / 2.0
+                        self.assertAlmostEqual(half, beta, places=9)
+
+    def test_flower_ring_draws_two_arcs_per_petal(self):
+        fig, ax = plt.subplots()
+        try:
+            for i in range(12):
+                oval_petal(2.0, 1.0, 0.5, i * 30, ax=ax)
+            self.assertEqual(len(ax.lines), 24)
+        finally:
+            plt.close(fig)
+
+    def test_oval_flower_runs(self):
+        fig = plt.figure()
+        try:
+            oval_flower(a=2.0, b=1.0, d=0.5, n=12)
+            self.assertEqual(len(plt.gca().lines), 24)
+        finally:
+            plt.close(fig)
+
+    def test_fill_polygon_is_closed(self):
+        fig, ax = plt.subplots()
+        try:
+            x1, y1, x2, y2 = oval_petal_fill(a=3.0, b=1.0, d=1.8, ax=ax, plot=False)
+            poly = np.column_stack([np.r_[x1, x2], np.r_[y1, y2]])
+            np.testing.assert_allclose(poly[0], poly[-1], atol=1e-12)
+        finally:
+            plt.close(fig)
+
+
+class TestBackendsAgree(unittest.TestCase):
+    """三套实现（matplotlib / plotly1 / 中文接口）必须给出同一片花瓣。"""
+
+    def test_backends_agree(self):
+        for a, b, d in CASES:
+            for rot in (0, 45, 137.5):
+                x1, y1, x2, y2 = oval_petal(a=a, b=b, d=d, rotation=rot, plot=False)
+                px1, py1, px2, py2 = plotly_flower.oval_petal(
+                    a=a, b=b, d=d, rotation=rot, plot=False
+                )
+                cx1, cy1, cx2, cy2 = cn_oval_petal(a=a, b=b, d=d, 旋转=rot, 绘图=False)
+                for got, ref in (
+                    (px1, x1), (py1, y1), (px2, x2), (py2, y2),
+                    (cx1, x1), (cy1, y1), (cx2, x2), (cy2, y2),
+                ):
+                    np.testing.assert_allclose(got, ref, atol=1e-12)
+
+    def test_backends_agree_on_beta(self):
+        self.assertAlmostEqual(plotly_flower.oval_petal_beta(1.0, 0.6), oval_petal_beta(1.0, 0.6), places=15)
+
+    def test_backends_reject_out_of_range_d(self):
+        for call in (
+            lambda: plotly_flower.oval_petal(a=2.0, b=1.0, d=2.5, plot=False),
+            lambda: cn_oval_petal(a=2.0, b=1.0, d=2.5, 绘图=False),
+        ):
+            with self.assertRaises(ValueError):
+                call()
+
+
+if __name__ == "__main__":
+    unittest.main()

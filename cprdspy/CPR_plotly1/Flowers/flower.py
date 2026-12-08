@@ -531,19 +531,54 @@ def flowers(
 
 
 # 椭圆花瓣
+def oval_petal_beta(b, d):
+    r"""椭圆花瓣的椭圆参数截断角 β（弧度），满足 ``b·cos β = d/2``。
+
+    花瓣 = 两个椭圆 (x/a)² + (y ∓ d/2)²/b² = 1 的交集，交点只在 y = 0 上，
+    横坐标 x0 = a·sin β。因此 ``β = arccos(d/(2b))``，只由 b、d 决定、与 a 无关。
+
+    与 CPR_matplotlib/Flowers/flower.py 的同名函数保持一致，
+    tests/test_flower_oval.py::test_backends_agree 会检查两端数值不漂移。
+
+    参数:
+        b (float): 椭圆 y 方向半轴，必须 > 0。
+        d (float): 两椭圆中心的 y 方向距离，须满足 |d| ≤ 2b。
+
+    返回:
+        float: β ∈ [0, π/2]。
+    """
+    b = float(b)
+    d = abs(float(d))
+    if not np.isfinite(b) or b <= 0:
+        raise ValueError(f"b 必须是正的半短轴（y 方向半轴），收到 b={b!r}")
+    if not np.isfinite(d):
+        raise ValueError(f"d 必须是有限实数，收到 d={d!r}")
+    if d > 2 * b + 1e-12 * max(1.0, b):
+        raise ValueError(
+            f"d={d:g} 超过 2b={2 * b:g}：两个椭圆不再相交，构不成花瓣。"
+            f"椭圆花瓣要求 0 ≤ d ≤ 2b（d 是两椭圆中心的 y 方向距离，b 是 y 半轴）。"
+        )
+    return float(np.arccos(min(1.0, d / (2.0 * b))))
+
+
 def oval_petal_a(a, b, d, rotation=0, use_degree=True, color="blue", alpha=1, center=(0, 0), points=1000):
     """椭圆花瓣（简化版）。
 
     rotation (float): 旋转角度（度或弧度取决于 use_degree）。
     use_degree (bool): rotation 是否使用角度制，默认 True（度）。
+    d (float): 两椭圆中心的 y 方向距离，须满足 0 ≤ d ≤ 2b。
     """
     rotation_rad = np.deg2rad(rotation) if use_degree else rotation
-    x0 = b / (2 * a) * np.sqrt(4 * a**2 - d**2) / (d / 2)
-    beta = np.arctan(x0)
+    d = abs(float(d))
+    beta = oval_petal_beta(b, d)
     beta_b1 = np.pi / 2 - beta
     beta_e1 = np.pi / 2 + beta
     beta_b2 = 3 * np.pi / 2 - beta
     beta_e2 = 3 * np.pi / 2 + beta
+    # oval_arc 按 use_degree 解释角度：默认角度制，就必须把弧度换成度
+    if use_degree:
+        beta_b1, beta_e1 = np.rad2deg(beta_b1), np.rad2deg(beta_e1)
+        beta_b2, beta_e2 = np.rad2deg(beta_b2), np.rad2deg(beta_e2)
     center1 = (center[0], center[1] - d / 2)
     center2 = (center[0], center[1] + d / 2)
     center1_rot = rotate_point((a, center[1] - d / 2), rotation_rad)
@@ -592,8 +627,8 @@ def oval_petal(
 
     参数:
         a (float): 椭圆的长轴长度。
-        b (float): 椭圆的短轴长度。
-        d (float): 花瓣的垂直距离。
+        b (float): 椭圆的短轴长度（y 方向半轴），必须 > 0。
+        d (float): 两椭圆中心的 y 方向距离，须满足 0 ≤ d ≤ 2b；d = 0 时拼成完整椭圆。
         rotation (float): 旋转角度（度或弧度，取决于 use_degree），默认为0。
         rot_by_center (bool): 旋转方式。
         color (str): 颜色，默认为绿色("#0f0")。
@@ -610,9 +645,9 @@ def oval_petal(
         如果 plot=True: list of traces
         如果 plot=False: tuple: (x1, y1, x2, y2)
     """
-    # 计算 beta 角度（弧度）
-    x0 = b / (2 * a) * np.sqrt(4 * a**2 - d**2) / (d / 2)
-    beta = np.arctan(x0)
+    # 计算 beta 角度（弧度）：必须让 b·cos(beta) = d/2，两段弧才落在两椭圆的交点上
+    d = abs(float(d))
+    beta = oval_petal_beta(b, d)
     beta_b1_rad = np.pi / 2 - beta
     beta_e1_rad = np.pi / 2 + beta
     beta_b2_rad = 3 * np.pi / 2 - beta

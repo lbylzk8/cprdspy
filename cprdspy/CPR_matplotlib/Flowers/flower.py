@@ -548,19 +548,62 @@ def rotate_point(point, theta):
     return (x_new, y_new)
 
 
+def oval_petal_beta(b, d):
+    r"""椭圆花瓣的椭圆参数截断角 β（弧度）。
+
+    一片椭圆花瓣 = 两个椭圆 (x/a)² + (y ∓ d/2)²/b² = 1 的公共部分（透镜形）。
+    两个椭圆只在 y = 0 上相交，交点为 x = ±x0，其中
+
+    .. math:: x_0 = a\sin\beta,\qquad \cos\beta = \frac{d}{2b}
+
+    所以截断角必须满足 ``β = arccos(d / (2b))`` —— **β 只由 b、d 决定，与长半轴 a 无关**；
+    a 只负责花瓣沿 x 方向的拉伸。
+
+    旧实现把 a 写进了 β 的反正切（``tanβ = (b/a)·√(4a²−d²)/d``），只有在 a = b 时
+    才与上式等价；a ≠ b 时两段弧到不了 y = 0，花瓣尖端会留缝（a=3,b=1,d=1.8 时缝宽 0.43）。
+
+    参数:
+        b (float): 椭圆 y 方向半轴，必须 > 0。
+        d (float): 两个椭圆中心的 y 方向距离，须满足 |d| ≤ 2b。
+
+    返回:
+        float: β ∈ [0, π/2]。d = 0 时 β = π/2（两半弧拼成完整椭圆）；
+        |d| = 2b 时 β = 0（花瓣退化为一点）。
+    """
+    b = float(b)
+    d = abs(float(d))
+    if not np.isfinite(b) or b <= 0:
+        raise ValueError(f"b 必须是正的半短轴（y 方向半轴），收到 b={b!r}")
+    if not np.isfinite(d):
+        raise ValueError(f"d 必须是有限实数，收到 d={d!r}")
+    if d > 2 * b + 1e-12 * max(1.0, b):
+        raise ValueError(
+            f"d={d:g} 超过 2b={2 * b:g}：两个椭圆不再相交，构不成花瓣。"
+            f"椭圆花瓣要求 0 ≤ d ≤ 2b（d 是两椭圆中心的 y 方向距离，b 是 y 半轴）。"
+        )
+    return float(np.arccos(min(1.0, d / (2.0 * b))))
+
+
 def oval_petal_a(a, b, d, rotation=0, use_degree=True, color="b", alpha=1, center=(0, 0), points=1000):
     """椭圆花瓣（简化版）。
 
     rotation (float): 旋转角度（度或弧度取决于 use_degree）。
     use_degree (bool): rotation 是否使用角度制，默认 True（度）。
+    d (float): 两椭圆中心的 y 方向距离，须满足 0 ≤ d ≤ 2b；d 越接近 2b，花瓣越窄，
+        到 2b 时退化为一点。
     """
     rotation_rad = np.deg2rad(rotation) if use_degree else rotation
-    x0 = b / (2 * a) * np.sqrt(4 * a**2 - d**2) / (d / 2)
-    beta = np.arctan(x0)
+    d = abs(float(d))
+    beta = oval_petal_beta(b, d)
     beta_b1 = np.pi / 2 - beta
     beta_e1 = np.pi / 2 + beta
     beta_b2 = 3 * np.pi / 2 - beta
     beta_e2 = 3 * np.pi / 2 + beta
+    # oval_arc 按 use_degree 解释角度：默认角度制，就必须把弧度换成度
+    # （旧版本把弧度直接当度传下去，默认参数下只画出 0.25°–2.9° 的一小段，花瓣根本不成形）
+    if use_degree:
+        beta_b1, beta_e1 = np.rad2deg(beta_b1), np.rad2deg(beta_e1)
+        beta_b2, beta_e2 = np.rad2deg(beta_b2), np.rad2deg(beta_e2)
     center1 = (center[0], center[1] - d / 2)
     center2 = (center[0], center[1] + d / 2)
     center1_rot = rotate_point((a, center[1] - d / 2), rotation_rad)
@@ -607,8 +650,9 @@ def oval_petal(
 
     参数:
         a (float): 椭圆的长轴长度。
-        b (float): 椭圆的短轴长度。
-        d (float): 花瓣的垂直距离。
+        b (float): 椭圆的短轴长度（y 方向半轴），必须 > 0。
+        d (float): 两椭圆中心的 y 方向距离，须满足 0 ≤ d ≤ 2b。d = 0 时两段弧拼成
+            一个完整椭圆；d → 2b 时花瓣越来越窄，到 2b 退化成一点。
         rotation (float): 旋转角度（度或弧度，取决于 use_degree），默认为0。
         color (str): 颜色，默认为绿色("#0f0")。
         alpha (float): 透明度，默认为1（不透明）。
@@ -633,9 +677,9 @@ def oval_petal(
         如果 plot=False:
             tuple: (x1, y1, x2, y2) 计算得到的两个弧的坐标值。
     """
-    # 计算 beta 角度（弧度）
-    x0 = b / (2 * a) * np.sqrt(4 * a**2 - d**2) / (d / 2)
-    beta = np.arctan(x0)
+    # 计算 beta 角度（弧度）：必须让 b·cos(beta) = d/2，两段弧才落在两椭圆的交点上
+    d = abs(float(d))
+    beta = oval_petal_beta(b, d)
     beta_b1_rad = np.pi / 2 - beta
     beta_e1_rad = np.pi / 2 + beta
     beta_b2_rad = 3 * np.pi / 2 - beta

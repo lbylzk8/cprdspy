@@ -416,19 +416,55 @@ def 多层花(
 
 # ======================== 椭圆花瓣 ========================
 
+def 椭圆花瓣_beta(b, d):
+    r"""椭圆花瓣的椭圆参数截断角 β（弧度），满足 ``b·cos β = d/2``。
+
+    一片椭圆花瓣 = 两个椭圆 (x/a)² + (y ∓ d/2)²/b² = 1 的交集，两椭圆只在 y = 0
+    上相交，交点为 x = ±a·sin β。所以 ``β = arccos(d/(2b))``，只由 b、d 决定，
+    与长半轴 a 无关（a 只负责花瓣沿 x 方向的拉伸）。
+
+    与 ``CPR_matplotlib/Flowers/flower.py::oval_petal_beta`` 保持一致，
+    ``tests/test_flower_oval.py::test_backends_agree`` 会检查中文接口不漂移。
+
+    参数:
+        b (float): 椭圆 y 方向半轴，必须 > 0。
+        d (float): 两个椭圆中心的 y 方向距离，须满足 |d| ≤ 2b。
+
+    返回:
+        float: β ∈ [0, π/2]。
+    """
+    b = float(b)
+    d = abs(float(d))
+    if not np.isfinite(b) or b <= 0:
+        raise ValueError(f"b 必须是正的半短轴（y 方向半轴），收到 b={b!r}")
+    if not np.isfinite(d):
+        raise ValueError(f"d 必须是有限实数，收到 d={d!r}")
+    if d > 2 * b + 1e-12 * max(1.0, b):
+        raise ValueError(
+            f"d={d:g} 超过 2b={2 * b:g}：两个椭圆不再相交，构不成花瓣。"
+            f"椭圆花瓣要求 0 ≤ d ≤ 2b（d 是两椭圆中心的 y 方向距离，b 是 y 半轴）。"
+        )
+    return float(np.arccos(min(1.0, d / (2.0 * b))))
+
+
 def 椭圆花瓣_a(a, b, d, 旋转=0, 使用角度制=True, 颜色='b', 透明度=1, 圆心=(0, 0), 点数=1000):
     """椭圆花瓣（简化版）。
 
     旋转 (float): 旋转角度。
     使用角度制 (bool): 旋转是否使用角度制。
+    d (float): 两椭圆中心的 y 方向距离，须满足 0 ≤ d ≤ 2b。
     """
     旋转弧度 = np.deg2rad(旋转) if 使用角度制 else 旋转
-    x0 = b / (2 * a) * np.sqrt(4 * a**2 - d**2) / (d / 2)
-    beta = np.arctan(x0)
+    d = abs(float(d))
+    beta = 椭圆花瓣_beta(b, d)
     beta_b1 = np.pi / 2 - beta
     beta_e1 = np.pi / 2 + beta
     beta_b2 = 3 * np.pi / 2 - beta
     beta_e2 = 3 * np.pi / 2 + beta
+    # 椭圆弧 按 使用角度制 解释角度：默认角度制，就必须把弧度换成度
+    if 使用角度制:
+        beta_b1, beta_e1 = np.rad2deg(beta_b1), np.rad2deg(beta_e1)
+        beta_b2, beta_e2 = np.rad2deg(beta_b2), np.rad2deg(beta_e2)
     圆心1 = (圆心[0], 圆心[1] - d / 2)
     圆心2 = (圆心[0], 圆心[1] + d / 2)
     圆心1旋转 = 旋转点((a, 圆心[1] - d / 2), 旋转弧度)
@@ -456,13 +492,13 @@ def 椭圆花瓣(
 
     参数:
         a (float): 椭圆半长轴。
-        b (float): 椭圆半短轴。
-        d (float): 花瓣垂直距离。
+        b (float): 椭圆半短轴（y 方向半轴），必须 > 0。
+        d (float): 两椭圆中心的 y 方向距离，须满足 0 ≤ d ≤ 2b；d = 0 时拼成完整椭圆。
         旋转 (float): 旋转角度。
         旋转中心 (bool): 是否绕中心旋转。
     """
-    x0 = b / (2 * a) * np.sqrt(4 * a**2 - d**2) / (d / 2)
-    beta = np.arctan(x0)
+    d = abs(float(d))
+    beta = 椭圆花瓣_beta(b, d)
     beta_b1弧度 = np.pi / 2 - beta
     beta_e1弧度 = np.pi / 2 + beta
     beta_b2弧度 = 3 * np.pi / 2 - beta
