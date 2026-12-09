@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cprdspy.move</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="move-canvas"></canvas>
+<div id="move-badge">
+  <span class="dot"></span>
+  <span id="move-status">正在连接…</span>
+  <span class="tag">cprdspy.move · web</span>
+</div>
+<div id="move-closed" hidden>
+  <div class="card">会话已结束<br><small>可以关闭这个标签页了</small></div>
+</div>
+<script src="/move_runtime.js"></script>
+<script>window.moveRuntime = MoveRuntime.start();</script>
+</body>
+</html>

@@ -14,6 +14,10 @@ setup(
     version="0.3.6",  # 版本号递增
     packages=find_packages(include=["cprdspy", "cprdspy.*"]),
     include_package_data=True,
+    package_data={
+        # move 的 web 后端运行时（HTML/CSS/JS 资产）
+        "cprdspy.move": ["web/*.html", "web/*.js", "web/*.css"],
+    },
     install_requires=[
         "numpy>=1.21.0",
         "matplotlib>=3.5.0",
@@ -39,5 +43,7 @@ setup(
         "dev": ["pytest>=7.0", "black>=22.0"],
         "test": ["pytest-cov>=3.0"],
         "nd": ["clifford>=1.5"],
+        # move 的 Qt 后端（PySide6 或 PyQt6 任装其一即可）
+        "qt": ["PySide6>=6.4"],
     },
 )

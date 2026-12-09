@@ -1,0 +1,91 @@
+/* cprdspy.move web 画布样式：铺满窗口 + 右下角状态胶囊 */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f4f6f8;
+}
+
+#move-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+#move-badge {
+  position: fixed;
+  left: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  font: 12px/1.4 ui-sans-serif, system-ui, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.92;
+  z-index: 20;
+}
+
+#move-badge[hidden] {
+  display: none;
+}
+
+#move-badge .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+#move-badge.stale .dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.9);
+}
+
+#move-badge .tag {
+  opacity: 0.65;
+}
+
+#move-closed {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.42);
+  z-index: 30;
+}
+
+#move-closed[hidden] {
+  display: none;
+}
+
+#move-closed .card {
+  background: rgba(17, 24, 39, 0.93);
+  color: #f8fafc;
+  padding: 28px 42px;
+  border-radius: 16px;
+  text-align: center;
+  font: 15px/1.7 ui-sans-serif, system-ui, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+#move-closed .card small {
+  color: #94a3b8;
+  font-size: 12px;
+}
