@@ -141,6 +141,7 @@ from .CPR_matplotlib.Flowers.flower import (
     oval_flower_fill as oval_flower_fill_mpl,
     oval_flower_a as oval_flower_a_mpl,
     oval_flower_a_fill as oval_flower_a_fill_mpl,
+    oval_flowers as oval_flowers_mpl,
 )
 
 # 花朵模块 — 任意宽度花瓣/花（matplotlib）
@@ -160,6 +161,8 @@ from .CPR_matplotlib.Flowers.flower_any import (
 from .CPR_matplotlib.Flowers.flowers_reg import (
     flowers_reg as flowers_reg_mpl,
     flowers_any_reg as flowers_any_reg_mpl,
+    oval_flowers_reg as oval_flowers_reg_mpl,
+    oval_reg_ratio as oval_reg_ratio_mpl,
 )
 
 # 花朵模块 — 角度步长旋转版（matplotlib）
@@ -646,6 +649,7 @@ __all__ = [
     "oval_flower_fill_mpl",
     "oval_flower_a_mpl",
     "oval_flower_a_fill_mpl",
+    "oval_flowers_mpl",
     # 花朵模块 — 任意宽度花瓣/花 (matplotlib)
     "resolve_petal_colors",
     "resolve_fill_colors",
@@ -659,6 +663,8 @@ __all__ = [
     # 花朵模块 — 规整层间距版 (matplotlib)
     "flowers_reg_mpl",
     "flowers_any_reg_mpl",
+    "oval_flowers_reg_mpl",
+    "oval_reg_ratio_mpl",
     # 花朵模块 — 角度步长旋转版 (matplotlib)
     "flowers_rot_mpl",
     "flowers_any_rot_mpl",

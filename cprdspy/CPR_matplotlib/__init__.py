@@ -64,6 +64,7 @@ from .Flowers.flower import (
     oval_flower_fill,
     oval_flower_a,
     oval_flower_a_fill,
+    oval_flowers,
 )
 # Flowers — 任意宽度花瓣/花、规整版、旋转步长版、统一填充版
 from .Flowers import (
@@ -78,6 +79,8 @@ from .Flowers import (
     flowers_any_fill,
     flowers_reg,
     flowers_any_reg,
+    oval_flowers_reg,
+    oval_reg_ratio,
     flowers_rot,
     flowers_any_rot,
     flowers_fill,
@@ -319,6 +322,7 @@ __all__ = [
     "oval_flower_fill",
     "oval_flower_a",
     "oval_flower_a_fill",
+    "oval_flowers",
     # Flowers — 任意宽度花瓣/花
     "resolve_petal_colors",
     "resolve_fill_colors",
@@ -332,6 +336,8 @@ __all__ = [
     # Flowers — 规整层间距版
     "flowers_reg",
     "flowers_any_reg",
+    "oval_flowers_reg",
+    "oval_reg_ratio",
     # Flowers — 角度步长旋转版
     "flowers_rot",
     "flowers_any_rot",

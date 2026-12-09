@@ -8,7 +8,7 @@
 
 Flowers 是 CPR 体系里"花瓣 → 花朵 → 花墙"这一支，全部建立在 `CPR_matplotlib.Arcs`
 （`arc` / `oval_arc`）之上：单片花瓣是两段圆弧或两段椭圆弧，花朵是把花瓣按角度排开，
-多层花再把整层按比例缩放叠放。目录里共有 **31 个公开函数**，可以按"花瓣模型 × 排布方式"分成四块：
+多层花再把整层按比例缩放叠放。目录里共有 **34 个公开函数**，可以按"花瓣模型 × 排布方式"分成四块：
 
 | 家族 | 文件 | 花瓣形状由什么决定 |
 |---|---|---|
@@ -65,6 +65,7 @@ plt.show()                        # 脚本里需要；notebook 可省
 | `oval_flower` | 椭圆花（`rot_by_center=True`） | `a,b,d,n,rotation` | `None` |
 | `oval_flower_a` | 椭圆花（`rot_by_center=False`） | 同上 | `None` |
 | `oval_flower_fill` / `oval_flower_a_fill` | 两种椭圆花（填充） | 同上 + `fill_color...` | `None` |
+| `oval_flowers` | 椭圆多层花（星形 `rot_by_center=True` / 放射 `False`） | `a,b,d,ratio,M,N,rot_by_center,rotation` | `None` |
 | `petal_any` | 一片任意宽度花瓣 | `r,d,rotation` | `None`；`plot=False` 时坐标元组 |
 | `petal_any_fill` | 一片任意宽度花瓣（填充） | 同上 + 填充参数 | 同上 |
 | `flower_any` | 单层任意宽度花 | `r,d,N,rotation` | `None` |
@@ -73,6 +74,8 @@ plt.show()                        # 脚本里需要；notebook 可省
 | `flowers_any_fill` | 多层任意宽度花（填充，逐层逐瓣配色） | 同上 + `colors,fill_colors` | `None` |
 | `flowers_reg` | 多层圆弧花，`ratio` 自动算 | `R,r,n,M,N,theta` | `None` |
 | `flowers_any_reg` | 多层任意宽度花，`ratio` 自动算 | `r,d,M,N,theta` | `None` |
+| `oval_flowers_reg` | 椭圆多层花，`ratio` 自动算（瓣尖落在上一层弧上） | `a,b,d,M,N,rot_by_center,rotation` | `None` |
+| `oval_reg_ratio` | 椭圆规整层间比公式 | `a,b,d,N,rot_by_center` | `float` |
 | `flowers_rot` | 多层圆弧花，按步长 `theta` 旋转 | `R,r,n,ratio,M,N,theta,rotation` | `None` |
 | `flowers_any_rot` | 多层任意宽度花，按步长旋转 | `r,d,ratio,M,N,theta,rotation` | `None` |
 | `flowers_fill` | `flowers` 的填充版 | `... colors,fill_colors` | `None` |
@@ -352,6 +355,44 @@ plt.show()
   传了会直接 `TypeError: unexpected keyword argument`。`theta` 永远是弧度。
 * 坑：`flowers_reg` 要求 `1/n + 1/N < 1/2`；例如 `n=3, N=3` 时 `ratio = −1`，层会翻转
   （`n=4, N=4` 时 `ratio` 会因除零而爆掉）。
+
+### `oval_flowers` / `oval_flowers_reg`（椭圆多层花）
+
+```text
+oval_flowers(a=2, b=1, d=0.1, ratio=1.3, M=3, N=12, rot_by_center=True,
+             rotation=0, use_degree=True, color="#0f0", alpha=1,
+             center=(0,0), points=1000, ax=None)
+oval_flowers_reg(a=2, b=1, d=0.1, M=3, N=12, rot_by_center=True, ...同上...)
+oval_reg_ratio(a=2, b=1, d=0.1, N=12, rot_by_center=True) -> float
+```
+
+第 `j` 层把 `a、b、d` 同乘 `ratio**(j−1)`（形状不变），整体再多转 `(j−1)·π/N`，
+把 `flowers` 的"缩放 + 错半格"搬到椭圆花瓣上。`rot_by_center` 选择两种组装：
+`True` 星形（同 `oval_flower`），`False` 放射（同 `oval_flower_a`）。
+
+`oval_flowers_reg` 自动取让"本层瓣尖恰好落在上一层相邻花瓣（多转 π/N）的下边界弧上"的
+`ratio`——`flowers_reg` 的椭圆版。星形模式恒有唯一解；放射模式要求
+`tan(π/N) ≤ (4b²−d²)/(4ad)`，花瓣太胖或 `N` 太小时无解并抛 `ValueError`。
+公式与证明见 `docs/flower-petal-mathematics.md` §5.3–5.4。
+
+```python
+import matplotlib.pyplot as plt
+from cprdspy import oval_flowers_mpl, oval_flowers_reg_mpl
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 5))
+oval_flowers_mpl(a=2, b=1, d=0.5, ratio=1.6, M=3, N=6, ax=axes[0])
+oval_flowers_reg_mpl(a=2, b=1, d=0.5, M=3, N=6, ax=axes[1])
+for ax, title in zip(axes, ("oval_flowers (ratio=1.6)", "oval_flowers_reg (自动 ratio)")):
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(title, fontsize=9)
+plt.show()
+```
+
+* 注意：椭圆多层花**不像**圆弧花那样过原点（放射模式基部在 `a−x0`，星形模式瓣尖在 `±x0`），
+  中心会留出小孔；`d = 0` 时每片花瓣退化为一个完整椭圆（`a = b` 时才是同心圆环）。
+* 注意：`oval_flowers` 传的是角度制 `rotation`（与 `oval_flower` 一致），没有 `n` 参数，
+  每层片数是 `N`。
 
 ### `flowers_rot` / `flowers_any_rot`（按角度步长旋转）
 

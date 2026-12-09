@@ -26,10 +26,15 @@ import numpy as np
 
 from cprdspy.CPR_matplotlib.Flowers.flower import (
     oval_flower,
+    oval_flowers,
     oval_petal,
     oval_petal_a,
     oval_petal_beta,
     oval_petal_fill,
+)
+from cprdspy.CPR_matplotlib.Flowers.flowers_reg import (
+    oval_flowers_reg,
+    oval_reg_ratio,
 )
 
 # 注意：CPR_plotly1.Flowers 包里导出了一个同名的 flower 函数，会遮住同名模块，
@@ -218,6 +223,145 @@ class TestBackendsAgree(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 call()
+
+
+class TestOvalFlowers(unittest.TestCase):
+    """椭圆多层花 oval_flowers / oval_flowers_reg 的几何回归测试。
+
+    "规整" ratio 的定义（与 flowers_reg 同一思想）：第 j 层一片花瓣的瓣尖，
+    在绕原点转 δ = π/N 后，恰好落在第 j+1 层相邻花瓣的下边界弧上。
+    """
+
+    def _assert_tip_on_arc(self, a, b, d, N, rot_by_center):
+        rho = oval_reg_ratio(a, b, d, N, rot_by_center=rot_by_center)
+        self.assertGreater(rho, 1.0, "ratio 应大于 1（外层更大）")
+
+        beta = oval_petal_beta(b, d)
+        x0 = a * np.sin(beta)
+        delta = np.pi / N
+        ca, sa = np.cos(delta), np.sin(delta)
+
+        if rot_by_center:
+            # 星形：小瓣尖 (x0,0) → 大瓣自身坐标系下 (x0/ρ)(cosδ, −sinδ)
+            u = x0 / rho
+            X, Y = u * ca, -u * sa
+            cx = 0.0
+        else:
+            # 放射：小瓣尖 (a+x0,0)，大瓣下弧中心在 (a, d/2)
+            u = (a + x0) / rho
+            X, Y = u * ca, -u * sa
+            cx = a
+
+        # 1) 点在大瓣下半椭圆上
+        cos_t = (X - cx) / a
+        sin_t = (Y - d / 2) / b
+        e = cos_t ** 2 + sin_t ** 2
+        self.assertAlmostEqual(e, 1.0, places=12, msg=f"参数 {a,b,d,N,rot_by_center}")
+
+        # 2) 点确实落在"下弧"那一段（不是椭圆延长线）
+        self.assertLessEqual(abs(cos_t), np.sin(beta) + 1e-12)
+        self.assertGreaterEqual(sin_t, -1.0 - 1e-12)
+        self.assertLessEqual(sin_t, -np.cos(beta) + 1e-12)
+
+    def test_tip_on_arc_star(self):
+        for a, b, d, N in [
+            (2.0, 1.0, 0.5, 6),
+            (2.0, 1.0, 0.2, 8),
+            (2.0, 1.2, 0.8, 10),
+            (3.0, 1.15, 1.4, 6),
+            (2.0, 1.0, 0.05, 5),
+        ]:
+            self._assert_tip_on_arc(a, b, d, N, rot_by_center=True)
+
+    def test_tip_on_arc_radial(self):
+        for a, b, d, N in [
+            (2.0, 1.0, 0.5, 6),
+            (2.0, 1.0, 0.2, 8),
+            (2.0, 1.2, 0.8, 10),
+            (2.0, 1.0, 0.05, 5),
+        ]:
+            self._assert_tip_on_arc(a, b, d, N, rot_by_center=False)
+
+    def test_reg_ratio_tends_to_one(self):
+        # N → ∞（δ → 0）时两层重合，ratio → 1；两层都不该爆掉
+        for rot in (True, False):
+            rho = oval_reg_ratio(2.0, 1.0, 0.5, 2000, rot_by_center=rot)
+            self.assertGreater(rho, 1.0)
+            self.assertLess(rho, 1.01)
+
+    def test_star_ratio_is_one_for_circles(self):
+        # a = b 且 d = 0：星形花瓣就是一个整圆，缩放比必须为 1
+        self.assertAlmostEqual(
+            oval_reg_ratio(2.0, 2.0, 0.0, 8, rot_by_center=True), 1.0, places=12
+        )
+
+    def test_radial_without_solution_raises(self):
+        # 花瓣太胖（d 接近 2b）时放射模式没有"瓣尖落弧"的解
+        with self.assertRaises(ValueError):
+            oval_reg_ratio(3.0, 1.15, 1.4, 10, rot_by_center=False)
+
+    def test_draws_m_times_n_petals(self):
+        fig, ax = plt.subplots()
+        try:
+            oval_flowers(a=2.0, b=1.0, d=0.5, ratio=1.3, M=3, N=6, ax=ax)
+            self.assertEqual(len(ax.lines), 3 * 6 * 2)
+        finally:
+            plt.close(fig)
+
+    def test_layer_scale_and_phase(self):
+        """第 j 层：a、b、d 同乘 ratio**(j-1)，相位多 (j-1)·π/N。"""
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        calls = []
+        original = flower_mod.oval_petal
+        flower_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers(
+                a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=4,
+                rotation=10, use_degree=True,
+            )
+        finally:
+            flower_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 8)
+        rot0 = np.deg2rad(10.0)
+        for k, (_, kw) in enumerate(calls):
+            j, i = divmod(k, 4)  # j 为层号（0 起），i 为层内序号
+            s = 1.5 ** j
+            self.assertAlmostEqual(kw["a"], 2.0 * s, places=12)
+            self.assertAlmostEqual(kw["b"], 1.0 * s, places=12)
+            self.assertAlmostEqual(kw["d"], 0.5 * s, places=12)
+            self.assertAlmostEqual(
+                kw["rotation"], rot0 + i * 2 * np.pi / 4 + j * np.pi / 4, places=12
+            )
+
+    def test_reg_draws_and_uses_reg_ratio(self):
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        calls = []
+        original = flower_mod.oval_petal
+        flower_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_reg(a=2.0, b=1.0, d=0.5, M=2, N=6)
+        finally:
+            flower_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 12)
+        rho = oval_reg_ratio(2.0, 1.0, 0.5, 6, rot_by_center=True)
+        layer2 = [kw for _, kw in calls[6:]]
+        for kw in layer2:
+            self.assertAlmostEqual(kw["a"], 2.0 * rho, places=12)
+
+    def test_validation(self):
+        with self.assertRaises(ValueError):
+            oval_flowers(ratio=0)
+        with self.assertRaises(ValueError):
+            oval_flowers(b=1.0, d=2.5)  # d > 2b
+        with self.assertRaises(ValueError):
+            oval_flowers(M=0)
+        with self.assertRaises(ValueError):
+            oval_reg_ratio(N=1)
+        # N=2 放射模式：相邻层错开 90°，瓣尖落不到上一层弧上（根为负）
+        with self.assertRaises(ValueError):
+            oval_reg_ratio(a=2.0, b=1.0, d=0.5, N=2, rot_by_center=False)
 
 
 if __name__ == "__main__":

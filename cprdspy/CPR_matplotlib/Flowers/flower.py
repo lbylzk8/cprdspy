@@ -921,6 +921,67 @@ def oval_flower_a(
         )
 
 
+def oval_flowers(
+    a=2, b=1, d=0.1, ratio=1.3, M=3, N=12,
+    rot_by_center=True,
+    rotation=0, use_degree=True,
+    color="#0f0", alpha=1, center=(0, 0), points=1000, ax=None,
+):
+    """椭圆花瓣多层花（``flowers`` 的椭圆版）。
+
+    第 j 层（j = 1…M）把整片花瓣等比缩放 ``s_j = ratio**(j-1)``
+    （a、b、d 一起缩放，花瓣形状不变），并相对上一层多转半个步距 π/N，
+    使相邻两层花瓣交错排布：
+
+        rotation + i·2π/N + (j-1)·π/N,   i = 0…N-1
+
+    Parameters
+    ----------
+    a, b, d : float
+        单片椭圆花瓣的参数（同 ``oval_petal``）：支撑椭圆半轴 a、b，
+        两椭圆中心的 y 向距离 d（0 ≤ d ≤ 2b）。
+    ratio : float
+        层间缩放比（> 0），默认 1.3。第 j 层整体缩放 ratio**(j-1)。
+        与 ``flowers`` 一样，ratio > 1 时层号越大花越大。
+    M, N : int
+        层数、每层花瓣数。
+    rot_by_center : bool
+        True（默认）星形模式：花瓣以原点为中心（同 ``oval_flower``）；
+        False 放射模式：花瓣从 a−x0 伸到 a+x0（同 ``oval_flower_a``）。
+    rotation : float
+        整体旋转角（度或弧度取决于 use_degree）。
+    use_degree : bool
+        rotation 是否使用角度制，默认 True（度）。
+    color, alpha, center, points, ax
+        同 ``oval_petal``。
+
+    Notes
+    -----
+    要让相邻两层"严丝合缝"（本层瓣尖正好落在上一层花瓣的边界弧上），
+    请用 ``flowers_reg.oval_flowers_reg``，它会自动算出 ratio；
+    对应公式与推导见 ``docs/flower-petal-mathematics.md`` §5.3–5.4。
+    """
+    if ratio <= 0:
+        raise ValueError(f"ratio 必须为正数，收到 ratio={ratio!r}")
+    if M < 1 or N < 1:
+        raise ValueError(f"M、N 必须为正整数，收到 M={M!r}, N={N!r}")
+    # 提前校验 d ≤ 2b（oval_petal 内部也会校验，这里先给出一次清晰报错）
+    oval_petal_beta(b, d)
+
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+    for j in range(1, M + 1):
+        s = ratio ** (j - 1)
+        for i in range(N):
+            oval_petal(
+                a=a * s, b=b * s, d=d * s,
+                rotation=rotation_rad + i * 2 * np.pi / N + (j - 1) * np.pi / N,
+                rot_by_center=rot_by_center,
+                color=color, alpha=alpha, center=center, points=points,
+                use_degree=False,  # 内部已经转为弧度
+                ax=ax,
+            )
+
+
 # 椭圆花瓣花朵（带填充）
 def oval_flower_fill(
     a=2, b=1, d=0.1, n=12, rotation=0, use_degree=True,
@@ -1011,4 +1072,5 @@ __all__ = [
     "oval_flower_fill",
     "oval_flower_a",
     "oval_flower_a_fill",
+    "oval_flowers",
 ]

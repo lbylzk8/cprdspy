@@ -15,6 +15,7 @@
     - oval_flower_fill     椭圆花瓣花朵（带填充）
     - oval_flower_a        椭圆花瓣花朵（旋转模式 a）
     - oval_flower_a_fill   椭圆花瓣花朵（旋转模式 a，带填充）
+    - oval_flowers         椭圆花瓣多层花（星形/放射，层间可交错）
 
     # 任意宽度花瓣 / 花（flower_any.py）
     - petal_any            单片任意宽度花瓣
@@ -27,6 +28,8 @@
     # 规整层间距版（flowers_reg.py）
     - flowers_reg          多层花，层间缩放比自动取 cos(pi/n)/cos(pi/n+pi/N)
     - flowers_any_reg      任意宽度多层花，层间缩放比自动计算
+    - oval_flowers_reg     椭圆多层花，层间缩放比自动计算（瓣尖落在上一层的弧上）
+    - oval_reg_ratio       椭圆多层花的规整层间比公式（星形/放射两种模式）
 
     # 按角度步长旋转版（flowers_rot.py）
     - flowers_rot          多层花，按任意角度步长 theta 排布
@@ -59,6 +62,7 @@ from .flower import (
     oval_flower_fill,
     oval_flower_a,
     oval_flower_a_fill,
+    oval_flowers,
 )
 from .flower_any import (
     resolve_petal_colors,
@@ -71,7 +75,7 @@ from .flower_any import (
     flowers_any,
     flowers_any_fill,
 )
-from .flowers_reg import flowers_reg, flowers_any_reg
+from .flowers_reg import flowers_reg, flowers_any_reg, oval_flowers_reg, oval_reg_ratio
 from .flowers_rot import flowers_rot, flowers_any_rot
 from .flower_fill import (
     flowers_fill,
@@ -96,6 +100,7 @@ __all__ = [
     "oval_flower_fill",
     "oval_flower_a",
     "oval_flower_a_fill",
+    "oval_flowers",
     # flower_any.py
     "resolve_petal_colors",
     "resolve_fill_colors",
@@ -109,6 +114,8 @@ __all__ = [
     # flowers_reg.py
     "flowers_reg",
     "flowers_any_reg",
+    "oval_flowers_reg",
+    "oval_reg_ratio",
     # flowers_rot.py
     "flowers_rot",
     "flowers_any_rot",
