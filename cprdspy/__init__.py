@@ -937,4 +937,4 @@ if "RotorClifford" in globals():
     __all__ += ["RotorClifford", "RotorCliffordComposition"]
 
 # 版本信息
-__version__ = "0.3.6"
+__version__ = "0.3.7"

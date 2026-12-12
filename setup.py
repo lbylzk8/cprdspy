@@ -11,7 +11,7 @@ def get_long_description():
 
 setup(
     name="cprdspy",
-    version="0.3.6",  # 版本号递增
+    version="0.3.7",  # 版本号递增
     packages=find_packages(include=["cprdspy", "cprdspy.*"]),
     include_package_data=True,
     package_data={
