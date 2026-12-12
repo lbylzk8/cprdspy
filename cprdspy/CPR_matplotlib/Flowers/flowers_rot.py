@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 
 try:  # 作为包的一部分导入
     from .flower import *
+    from .flower import oval_petal_beta  # 不在 flower.__all__ 里，显式导入
     from .flower_any import *
 except ImportError:  # 直接作为脚本运行：先把仓库根目录加入 sys.path，避免命中旧版安装包
     import os
@@ -14,6 +15,7 @@ except ImportError:  # 直接作为脚本运行：先把仓库根目录加入 sy
     if _ROOT not in sys.path:
         sys.path.insert(0, _ROOT)
     from cprdspy.CPR_matplotlib.Flowers.flower import *
+    from cprdspy.CPR_matplotlib.Flowers.flower import oval_petal_beta
     from cprdspy.CPR_matplotlib.Flowers.flower_any import *
 
 
@@ -181,6 +183,58 @@ def flowers_any_rot(
                 direction,
                 return_flower,
                 **kwargs,
+            )
+
+
+# 椭圆多层花：中心汇聚 + 任意层间旋转步长
+def oval_flowers_c_rot(
+    a=2,
+    b=1,
+    d=0.1,
+    ratio=np.sqrt(2),
+    M=3,
+    N=12,
+    theta=0,
+    rotation=0,
+    color="#0f0",
+    alpha=1,
+    center=(0, 0),
+    points=1000,
+    ax=None,
+    use_degree=False,
+):
+    """椭圆多层花——中心汇聚模式（c）+ 任意层间旋转步长 theta。
+
+    与 ``flowers_rot`` 的角度逻辑一致：第 j 层第 i 片花瓣的角度为
+
+        rotation + i·2π/N + j·theta,     j = 1…M, i = 0…N-1
+
+    层间不再固定错开 π/N，而是由 theta 自由控制（theta=π/N 时与
+    ``oval_flowers_c`` 的相位一致）。第 j 层整体缩放 ``ratio**(j-1)``；
+    每片花瓣用 ``oval_petal_c`` 绘制，内瓣尖始终落在原点。
+
+    theta、rotation 的角度制由 ``use_degree`` 决定（默认 False，弧度），
+    与 ``flowers_rot`` 相同。其余参数与 ``oval_flowers_c`` 相同。
+    """
+    if ratio <= 0:
+        raise ValueError(f"ratio 必须为正数，收到 ratio={ratio!r}")
+    if M < 1 or N < 1:
+        raise ValueError(f"M、N 必须为正整数，收到 M={M!r}, N={N!r}")
+    oval_petal_beta(b, d)  # 校验 0 ≤ d ≤ 2b
+
+    theta_rad = np.deg2rad(theta) if use_degree else theta
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+
+    for j in range(1, M + 1):
+        s = ratio ** (j - 1)
+        for i in range(N):
+            oval_petal(
+                a=a * s, b=b * s, d=d * s,
+                rotation=rotation_rad + i * 2 * np.pi / N + j * theta_rad,
+                rot_by_center="center",
+                color=color, alpha=alpha, center=center, points=points,
+                use_degree=False,  # 内部已经转为弧度
+                ax=ax,
             )
 
 

@@ -113,7 +113,7 @@ fig.show()                                        # 浏览器交互
 
 ## 5. 已知事实（可以直接用）
 
-- 顶层 `cprdspy.__all__` 共 370 个名字：经典 plotly（原名）、`_mpl`、`_plt`、中文接口（原名）、rotor/motion 内核。
+- 顶层 `cprdspy.__all__` 共 392 个名字：经典 plotly（原名）、`_mpl`、`_plt`、中文接口（原名）、rotor/motion 内核。
 - `CPR_plotly1` 的函数原名带 `_plotly` 后缀，顶层别名是**去掉 `_plotly` 再加 `_plt`**：`flowers_plotly → flowers_plt`。
 - `CPR_cn` 的函数用中文名，顶层与 `cprdspy.CPR_cn` 是同一批对象。
 - 环境：Python 3.13，matplotlib Agg 可用，plotly 已安装，`kaleido` 未安装（所以 `write_image` 要说明需额外安装）。

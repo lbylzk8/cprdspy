@@ -26,15 +26,32 @@ import numpy as np
 
 from cprdspy.CPR_matplotlib.Flowers.flower import (
     oval_flower,
+    oval_flower_c,
     oval_flowers,
+    oval_flowers_a,
+    oval_flowers_c,
     oval_petal,
     oval_petal_a,
     oval_petal_beta,
+    oval_petal_c,
     oval_petal_fill,
 )
 from cprdspy.CPR_matplotlib.Flowers.flowers_reg import (
+    oval_flowers_a_reg,
+    oval_flowers_c_reg,
     oval_flowers_reg,
     oval_reg_ratio,
+    oval_reg_ratio_c,
+)
+from cprdspy.CPR_matplotlib.Flowers.flowers_rot import oval_flowers_c_rot
+from cprdspy.CPR_matplotlib.Flowers.flower_fill import (
+    oval_flowers_a_fill,
+    oval_flowers_a_reg_fill,
+    oval_flowers_c_fill,
+    oval_flowers_c_reg_fill,
+    oval_flowers_c_rot_fill,
+    oval_flowers_fill,
+    oval_flowers_reg_fill,
 )
 
 # 注意：CPR_plotly1.Flowers 包里导出了一个同名的 flower 函数，会遮住同名模块，
@@ -350,6 +367,56 @@ class TestOvalFlowers(unittest.TestCase):
         for kw in layer2:
             self.assertAlmostEqual(kw["a"], 2.0 * rho, places=12)
 
+    def test_flowers_a_is_radial_and_scales_like_oval_flowers(self):
+        """oval_flowers_a ≡ oval_flowers(rot_by_center=False)：层缩放与相位同构。"""
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        calls = []
+        original = flower_mod.oval_petal
+        flower_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_a(a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=4)
+        finally:
+            flower_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 8)
+        for k, (_, kw) in enumerate(calls):
+            j, i = divmod(k, 4)
+            self.assertIs(kw["rot_by_center"], False)
+            self.assertAlmostEqual(kw["a"], 2.0 * 1.5 ** j, places=12)
+            self.assertAlmostEqual(
+                kw["rotation"], i * 2 * np.pi / 4 + j * np.pi / 4, places=12
+            )
+
+    def test_flowers_a_reg_uses_radial_ratio(self):
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        calls = []
+        original = flower_mod.oval_petal
+        flower_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_a_reg(a=2.0, b=1.0, d=0.5, M=2, N=6)
+        finally:
+            flower_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 12)
+        rho = oval_reg_ratio(2.0, 1.0, 0.5, 6, rot_by_center=False)
+        for _, kw in calls:
+            self.assertIs(kw["rot_by_center"], False)
+        for _, kw in calls[6:]:
+            self.assertAlmostEqual(kw["a"], 2.0 * rho, places=12)
+
+    def test_flowers_a_draws_m_times_n_petals(self):
+        fig, ax = plt.subplots()
+        try:
+            oval_flowers_a(a=2.0, b=1.0, d=0.5, ratio=1.3, M=3, N=6, ax=ax)
+            self.assertEqual(len(ax.lines), 3 * 6 * 2)
+        finally:
+            plt.close(fig)
+
+    def test_flowers_a_reg_without_solution_raises(self):
+        # 放射模式无解参数（与 oval_reg_ratio 的存在条件一致）
+        with self.assertRaises(ValueError):
+            oval_flowers_a_reg(a=3.0, b=1.15, d=1.4, M=2, N=10)
+
     def test_validation(self):
         with self.assertRaises(ValueError):
             oval_flowers(ratio=0)
@@ -362,6 +429,342 @@ class TestOvalFlowers(unittest.TestCase):
         # N=2 放射模式：相邻层错开 90°，瓣尖落不到上一层弧上（根为负）
         with self.assertRaises(ValueError):
             oval_reg_ratio(a=2.0, b=1.0, d=0.5, N=2, rot_by_center=False)
+
+
+class TestOvalFlowersCenter(unittest.TestCase):
+    """中心汇聚模式（_c）回归测试。
+
+    问题：放射模式（_a）把支撑椭圆中心放在 (a, ∓d/2)，内瓣尖落在 a−x0，
+    当 x0 = a·sinβ < a 时中心留洞 a−x0（a=1,b=1,d=1.53 时洞半径 0.3562）。
+    _c 模式把中心放在 (x0, ∓d/2)：内瓣尖在 0、外瓣尖在 2x0，所有层汇聚原点。
+    """
+
+    def test_petal_c_tips_are_origin_and_twice_x0(self):
+        for a, b, d in CASES:
+            beta = oval_petal_beta(b, d)
+            x0 = a * np.sin(beta)
+            x1, y1, x2, y2 = oval_petal_c(a=a, b=b, d=d, plot=False)
+            p1 = _arc_endpoints(x1, y1)
+            p2 = _arc_endpoints(x2, y2)
+            np.testing.assert_allclose(p1[:, 1], 0.0, atol=1e-12)
+            np.testing.assert_allclose(p2[:, 1], 0.0, atol=1e-12)
+            # 两段弧首尾相接于原点与外瓣尖
+            np.testing.assert_allclose(p1[0], [2 * x0, 0.0], atol=1e-12)
+            np.testing.assert_allclose(p1[1], [0.0, 0.0], atol=1e-12)
+            np.testing.assert_allclose(p1[0], p2[1], atol=1e-12)
+            np.testing.assert_allclose(p1[1], p2[0], atol=1e-12)
+
+    def test_petal_c_arcs_lie_on_shifted_ellipses(self):
+        a, b, d = 3.0, 1.0, 1.8
+        beta = oval_petal_beta(b, d)
+        x0 = a * np.sin(beta)
+        x1, y1, x2, y2 = oval_petal_c(a=a, b=b, d=d, plot=False)
+        np.testing.assert_allclose(
+            ((x1 - x0) / a) ** 2 + ((y1 + d / 2) / b) ** 2, 1.0, atol=1e-9
+        )
+        np.testing.assert_allclose(
+            ((x2 - x0) / a) ** 2 + ((y2 - d / 2) / b) ** 2, 1.0, atol=1e-9
+        )
+
+    def test_petal_c_closure_under_rotation(self):
+        for a, b, d in [(1.0, 1.0, 1.53), (1.0, 2.0, 2.0), (3.0, 1.0, 1.8)]:
+            for rot in (0, 30, 137.5, 200, 359):
+                x1, y1, x2, y2 = oval_petal_c(
+                    a=a, b=b, d=d, rotation=rot, use_degree=True, plot=False
+                )
+                p1 = _arc_endpoints(x1, y1)
+                p2 = _arc_endpoints(x2, y2)
+                np.testing.assert_allclose(p1[0], p2[1], atol=1e-12)
+                np.testing.assert_allclose(p1[1], p2[0], atol=1e-12)
+                # 内尖始终在原点，外尖在 2x0
+                x0 = a * np.sin(oval_petal_beta(b, d))
+                np.testing.assert_allclose(
+                    np.sort(np.linalg.norm(p1, axis=1)),
+                    np.sort(np.array([0.0, 2 * x0])),
+                    atol=1e-12,
+                )
+
+    def _assert_tip_on_arc_c(self, a, b, d, N):
+        rho = oval_reg_ratio_c(a, b, d, N)
+        self.assertGreater(rho, 1.0, "ratio 应大于 1（外层更大）")
+
+        beta = oval_petal_beta(b, d)
+        x0 = a * np.sin(beta)
+        delta = np.pi / N
+        ca, sa = np.cos(delta), np.sin(delta)
+
+        # 小层外瓣尖 (2x0, 0) → 大层自身坐标系下 (2x0/ρ)(cosδ, −sinδ)
+        u = 2.0 * x0 / rho
+        X, Y = u * ca, -u * sa
+
+        cos_t = (X - x0) / a
+        sin_t = (Y - d / 2) / b
+        e = cos_t ** 2 + sin_t ** 2
+        self.assertAlmostEqual(e, 1.0, places=12, msg=f"参数 {a,b,d,N}")
+
+        # 点落在"下弧"那一段（不是椭圆延长线）
+        self.assertLessEqual(abs(cos_t), np.sin(beta) + 1e-12)
+        self.assertGreaterEqual(sin_t, -1.0 - 1e-12)
+        self.assertLessEqual(sin_t, -np.cos(beta) + 1e-12)
+
+    def test_tip_on_arc_center(self):
+        for a, b, d, N in [
+            (2.0, 1.0, 0.5, 6),
+            (2.0, 1.0, 0.2, 8),
+            (2.0, 1.2, 0.8, 10),
+            (2.0, 1.0, 0.05, 5),
+            (1.0, 1.0, 1.53, 12),
+            (1.0, 2.0, 2.0, 12),
+        ]:
+            self._assert_tip_on_arc_c(a, b, d, N)
+
+    def test_user_cases_ratios(self):
+        # 用户报告的两个参数（N=12）：中心模式 ratio 有闭式值，且都在 1 附近
+        self.assertAlmostEqual(oval_reg_ratio_c(1.0, 1.0, 1.53, 12), 1.518620893, places=8)
+        self.assertAlmostEqual(oval_reg_ratio_c(1.0, 2.0, 2.0, 12), 1.065695228, places=8)
+
+    def test_center_ratio_tends_to_one(self):
+        rho = oval_reg_ratio_c(1.0, 1.0, 1.53, 2000)
+        self.assertGreater(rho, 1.0)
+        self.assertLess(rho, 1.01)
+
+    def test_center_without_solution_raises(self):
+        # tan(π/N) ≥ (b/a)·tanβ：层内瓣数太少，外瓣尖落不到相邻花瓣弧上
+        with self.assertRaises(ValueError):
+            oval_reg_ratio_c(a=3.0, b=1.0, d=0.5, N=3)
+        with self.assertRaises(ValueError):
+            oval_reg_ratio_c(a=2.0, b=1.0, d=0.5, N=1)
+        with self.assertRaises(ValueError):
+            oval_reg_ratio_c(a=2.0, b=1.0, d=2.5, N=8)  # d > 2b
+        with self.assertRaises(ValueError):
+            oval_flowers_c_reg(a=3.0, b=1.0, d=0.5, M=2, N=3)
+
+    def test_flowers_c_scale_and_phase(self):
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        calls = []
+        original = flower_mod.oval_petal
+        flower_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_c(
+                a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=4,
+                rotation=10, use_degree=True,
+            )
+        finally:
+            flower_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 8)
+        rot0 = np.deg2rad(10.0)
+        for k, (_, kw) in enumerate(calls):
+            j, i = divmod(k, 4)
+            s = 1.5 ** j
+            self.assertEqual(kw["rot_by_center"], "center")
+            self.assertAlmostEqual(kw["a"], 2.0 * s, places=12)
+            self.assertAlmostEqual(kw["b"], 1.0 * s, places=12)
+            self.assertAlmostEqual(kw["d"], 0.5 * s, places=12)
+            self.assertAlmostEqual(
+                kw["rotation"], rot0 + i * 2 * np.pi / 4 + j * np.pi / 4, places=12
+            )
+
+    def test_flowers_c_reg_uses_center_ratio(self):
+        flower_mod = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flower")
+        calls = []
+        original = flower_mod.oval_petal
+        flower_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_c_reg(a=1.0, b=1.0, d=1.53, M=2, N=12)
+        finally:
+            flower_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 24)
+        rho = oval_reg_ratio_c(1.0, 1.0, 1.53, 12)
+        for _, kw in calls:
+            self.assertEqual(kw["rot_by_center"], "center")
+        for _, kw in calls[12:]:
+            self.assertAlmostEqual(kw["a"], rho, places=12)
+
+    def test_flowers_c_draws_m_times_n_petals(self):
+        fig, ax = plt.subplots()
+        try:
+            oval_flowers_c(a=2.0, b=1.0, d=0.5, ratio=1.3, M=3, N=6, ax=ax)
+            self.assertEqual(len(ax.lines), 3 * 6 * 2)
+        finally:
+            plt.close(fig)
+
+    def test_flower_c_runs(self):
+        fig = plt.figure()
+        try:
+            oval_flower_c(a=2.0, b=1.0, d=0.5, n=8)
+            self.assertEqual(len(plt.gca().lines), 16)
+        finally:
+            plt.close(fig)
+
+    def test_flowers_c_rot_angle_formula(self):
+        rot_mod = importlib.import_module(
+            "cprdspy.CPR_matplotlib.Flowers.flowers_rot"
+        )
+        calls = []
+        original = rot_mod.oval_petal
+        rot_mod.oval_petal = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_c_rot(
+                a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=4,
+                theta=np.pi / 8, rotation=np.pi / 20,
+            )
+        finally:
+            rot_mod.oval_petal = original
+
+        self.assertEqual(len(calls), 8)
+        # oval_flowers_c_rot 按 j = 1…M 顺序绘制（同 flowers_rot）
+        expected = [
+            np.pi / 20 + i * 2 * np.pi / 4 + j * np.pi / 8
+            for j in (1, 2)
+            for i in range(4)
+        ]
+        for (_, kw), exp in zip(calls, expected):
+            self.assertEqual(kw["rot_by_center"], "center")
+            self.assertAlmostEqual(kw["rotation"], exp, places=12)
+
+    def test_center_fill_draws_polygons_and_edges(self):
+        fig, ax = plt.subplots()
+        try:
+            oval_flowers_c_fill(a=1.0, b=1.0, d=1.53, ratio=1.5, M=2, N=4, ax=ax)
+            self.assertEqual(len(ax.patches), 2 * 4)
+            self.assertEqual(len(ax.lines), 2 * 4 * 2)
+        finally:
+            plt.close(fig)
+
+    def test_center_fill_and_reg_fill_use_center_mode(self):
+        fill_mod = importlib.import_module(
+            "cprdspy.CPR_matplotlib.Flowers.flower_fill"
+        )
+        calls = []
+        original = fill_mod.oval_petal_fill
+        fill_mod.oval_petal_fill = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_c_fill(a=1.0, b=1.0, d=1.53, ratio=1.5, M=2, N=3)
+        finally:
+            fill_mod.oval_petal_fill = original
+        self.assertEqual(len(calls), 6)
+        self.assertTrue(all(kw["rot_by_center"] == "center" for _, kw in calls))
+
+        calls.clear()
+        fill_mod.oval_petal_fill = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_c_reg_fill(a=1.0, b=1.0, d=1.53, M=2, N=12)
+        finally:
+            fill_mod.oval_petal_fill = original
+        rho = oval_reg_ratio_c(1.0, 1.0, 1.53, 12)
+        self.assertEqual(len(calls), 24)
+        for _, kw in calls[:12]:  # 外层先画
+            self.assertAlmostEqual(kw["a"], rho, places=12)
+            self.assertEqual(kw["rot_by_center"], "center")
+
+    def test_center_rot_fill_angle_formula(self):
+        fill_mod = importlib.import_module(
+            "cprdspy.CPR_matplotlib.Flowers.flower_fill"
+        )
+        calls = []
+        original = fill_mod.oval_petal_fill
+        fill_mod.oval_petal_fill = lambda *args, **kw: calls.append((args, kw))
+        try:
+            oval_flowers_c_rot_fill(
+                a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=4,
+                theta=np.pi / 8, rotation=np.pi / 20,
+            )
+        finally:
+            fill_mod.oval_petal_fill = original
+
+        self.assertEqual(len(calls), 8)
+        # large_first：先画外层 k=1，再画内层 k=0
+        expected = [
+            np.pi / 20 + i * 2 * np.pi / 4 + (k + 1) * np.pi / 8
+            for k in (1, 0)
+            for i in range(4)
+        ]
+        for (_, kw), exp in zip(calls, expected):
+            self.assertEqual(kw["rot_by_center"], "center")
+            self.assertAlmostEqual(kw["rotation"], exp, places=12)
+
+
+class TestOvalFlowersFill(unittest.TestCase):
+    """椭圆多层花填充版：配色矩阵、大花瓣先画、两种模式与自动 ratio。"""
+
+    def _patch(self):
+        fill_mod = importlib.import_module(
+            "cprdspy.CPR_matplotlib.Flowers.flower_fill"
+        )
+        calls = []
+        original = fill_mod.oval_petal_fill
+        fill_mod.oval_petal_fill = lambda *args, **kw: calls.append((args, kw))
+        return fill_mod, calls, original
+
+    def test_fill_draws_polygons_and_edges(self):
+        fig, ax = plt.subplots()
+        try:
+            oval_flowers_fill(a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=4, ax=ax)
+            self.assertEqual(len(ax.patches), 2 * 4)      # 每片一次 Polygon 填充
+            self.assertEqual(len(ax.lines), 2 * 4 * 2)    # 每片两条弧
+        finally:
+            plt.close(fig)
+
+    def test_fill_per_layer_colors_and_large_first(self):
+        fill_mod, calls, original = self._patch()
+        try:
+            oval_flowers_fill(
+                a=2.0, b=1.0, d=0.5, ratio=2.0, M=2, N=3,
+                colors=["r", "g"], fill_colors=["#111111", "#222222"],
+            )
+        finally:
+            fill_mod.oval_petal_fill = original
+
+        self.assertEqual(len(calls), 6)
+        # ratio=2：先画外层（a=4），再画内层（a=2）
+        self.assertEqual([kw["a"] for _, kw in calls], [4.0] * 3 + [2.0] * 3)
+        self.assertEqual([kw["color"] for _, kw in calls], ["g"] * 3 + ["r"] * 3)
+        self.assertEqual(
+            [kw["fill_color"] for _, kw in calls],
+            ["#222222"] * 3 + ["#111111"] * 3,
+        )
+
+    def test_fill_a_is_radial(self):
+        fill_mod, calls, original = self._patch()
+        try:
+            oval_flowers_a_fill(a=2.0, b=1.0, d=0.5, ratio=1.5, M=2, N=3)
+        finally:
+            fill_mod.oval_petal_fill = original
+
+        self.assertEqual(len(calls), 6)
+        self.assertTrue(all(kw["rot_by_center"] is False for _, kw in calls))
+
+    def test_reg_fill_uses_star_ratio(self):
+        fill_mod, calls, original = self._patch()
+        try:
+            oval_flowers_reg_fill(a=2.0, b=1.0, d=0.5, M=2, N=6)
+        finally:
+            fill_mod.oval_petal_fill = original
+
+        rho = oval_reg_ratio(2.0, 1.0, 0.5, 6, rot_by_center=True)
+        self.assertTrue(all(kw["rot_by_center"] is True for _, kw in calls))
+        for _, kw in calls[:6]:   # 外层先画
+            self.assertAlmostEqual(kw["a"], 2.0 * rho, places=12)
+        for _, kw in calls[6:]:
+            self.assertAlmostEqual(kw["a"], 2.0, places=12)
+
+    def test_a_reg_fill_uses_radial_ratio(self):
+        fill_mod, calls, original = self._patch()
+        try:
+            oval_flowers_a_reg_fill(a=2.0, b=1.0, d=0.5, M=2, N=6)
+        finally:
+            fill_mod.oval_petal_fill = original
+
+        rho = oval_reg_ratio(2.0, 1.0, 0.5, 6, rot_by_center=False)
+        self.assertTrue(all(kw["rot_by_center"] is False for _, kw in calls))
+        for _, kw in calls[:6]:
+            self.assertAlmostEqual(kw["a"], 2.0 * rho, places=12)
+
+    def test_a_reg_fill_without_solution_raises(self):
+        with self.assertRaises(ValueError):
+            oval_flowers_a_reg_fill(a=3.0, b=1.15, d=1.4, M=2, N=10)
 
 
 if __name__ == "__main__":

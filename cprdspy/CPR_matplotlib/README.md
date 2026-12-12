@@ -55,7 +55,7 @@ print(type(fig_obj).__name__, type(traces).__name__, len(traces), type(line).__n
 1. **经典版只覆盖了一部分名字**。`cprdspy.circle` 存在，但 `cprdspy.star`、`cprdspy.n_dots`、`cprdspy.wave` 都**不存在**——它们只有 `_plt` / `_mpl` 版本。
 2. **签名不一样**。经典 `circle(center, radius, ...)` 前两个是必填；`_plt` / `_mpl` 是 `circle(radius=1, color="#0F0", ...)`，圆心叫 `center` 且有默认值。
 3. **`_mpl` 不返回 Figure**。绝大多数函数画完就返回 `None`；少数返回 `Line2D`（`circle`、`arc(return_arc=True)`、`oval_arc`）、`PathCollection`（`draw_dots`）或 `list[Line2D]`（`draw_lines` 统一色时）。
-4. 顶层 `cprdspy.__all__` 共 **370** 个名字，其中 `_mpl` 后缀 81 个、`_plt` 后缀 65 个；中文接口在 `CPR_cn`（原名，与子包同对象）。
+4. 顶层 `cprdspy.__all__` 共 **392** 个名字，其中 `_mpl` 后缀 101 个、`_plt` 后缀 65 个；中文接口在 `CPR_cn`（原名，与子包同对象）。
 
 ## 30 秒跑通
 

@@ -137,11 +137,17 @@ from .CPR_matplotlib.Flowers.flower import (
     oval_petal as oval_petal_mpl,
     oval_petal_fill as oval_petal_fill_mpl,
     oval_petal_a as oval_petal_a_mpl,
+    oval_petal_c as oval_petal_c_mpl,
+    oval_petal_c_fill as oval_petal_c_fill_mpl,
     oval_flower as oval_flower_mpl,
     oval_flower_fill as oval_flower_fill_mpl,
     oval_flower_a as oval_flower_a_mpl,
     oval_flower_a_fill as oval_flower_a_fill_mpl,
+    oval_flower_c as oval_flower_c_mpl,
+    oval_flower_c_fill as oval_flower_c_fill_mpl,
     oval_flowers as oval_flowers_mpl,
+    oval_flowers_a as oval_flowers_a_mpl,
+    oval_flowers_c as oval_flowers_c_mpl,
 )
 
 # 花朵模块 — 任意宽度花瓣/花（matplotlib）
@@ -162,13 +168,17 @@ from .CPR_matplotlib.Flowers.flowers_reg import (
     flowers_reg as flowers_reg_mpl,
     flowers_any_reg as flowers_any_reg_mpl,
     oval_flowers_reg as oval_flowers_reg_mpl,
+    oval_flowers_a_reg as oval_flowers_a_reg_mpl,
+    oval_flowers_c_reg as oval_flowers_c_reg_mpl,
     oval_reg_ratio as oval_reg_ratio_mpl,
+    oval_reg_ratio_c as oval_reg_ratio_c_mpl,
 )
 
 # 花朵模块 — 角度步长旋转版（matplotlib）
 from .CPR_matplotlib.Flowers.flowers_rot import (
     flowers_rot as flowers_rot_mpl,
     flowers_any_rot as flowers_any_rot_mpl,
+    oval_flowers_c_rot as oval_flowers_c_rot_mpl,
 )
 
 # 花朵模块 — 统一填充版（matplotlib）
@@ -178,6 +188,13 @@ from .CPR_matplotlib.Flowers.flower_fill import (
     flowers_any_reg_fill as flowers_any_reg_fill_mpl,
     flowers_rot_fill as flowers_rot_fill_mpl,
     flowers_any_rot_fill as flowers_any_rot_fill_mpl,
+    oval_flowers_fill as oval_flowers_fill_mpl,
+    oval_flowers_a_fill as oval_flowers_a_fill_mpl,
+    oval_flowers_reg_fill as oval_flowers_reg_fill_mpl,
+    oval_flowers_a_reg_fill as oval_flowers_a_reg_fill_mpl,
+    oval_flowers_c_fill as oval_flowers_c_fill_mpl,
+    oval_flowers_c_reg_fill as oval_flowers_c_reg_fill_mpl,
+    oval_flowers_c_rot_fill as oval_flowers_c_rot_fill_mpl,
 )
 from .CPR_matplotlib.Waves.wave import (
     wave as wave_mpl,
@@ -645,11 +662,17 @@ __all__ = [
     "oval_petal_mpl",
     "oval_petal_fill_mpl",
     "oval_petal_a_mpl",
+    "oval_petal_c_mpl",
+    "oval_petal_c_fill_mpl",
     "oval_flower_mpl",
     "oval_flower_fill_mpl",
     "oval_flower_a_mpl",
     "oval_flower_a_fill_mpl",
+    "oval_flower_c_mpl",
+    "oval_flower_c_fill_mpl",
     "oval_flowers_mpl",
+    "oval_flowers_a_mpl",
+    "oval_flowers_c_mpl",
     # 花朵模块 — 任意宽度花瓣/花 (matplotlib)
     "resolve_petal_colors",
     "resolve_fill_colors",
@@ -664,16 +687,27 @@ __all__ = [
     "flowers_reg_mpl",
     "flowers_any_reg_mpl",
     "oval_flowers_reg_mpl",
+    "oval_flowers_a_reg_mpl",
+    "oval_flowers_c_reg_mpl",
     "oval_reg_ratio_mpl",
+    "oval_reg_ratio_c_mpl",
     # 花朵模块 — 角度步长旋转版 (matplotlib)
     "flowers_rot_mpl",
     "flowers_any_rot_mpl",
+    "oval_flowers_c_rot_mpl",
     # 花朵模块 — 统一填充版 (matplotlib)
     "flowers_fill_mpl",
     "flowers_reg_fill_mpl",
     "flowers_any_reg_fill_mpl",
     "flowers_rot_fill_mpl",
     "flowers_any_rot_fill_mpl",
+    "oval_flowers_fill_mpl",
+    "oval_flowers_a_fill_mpl",
+    "oval_flowers_reg_fill_mpl",
+    "oval_flowers_a_reg_fill_mpl",
+    "oval_flowers_c_fill_mpl",
+    "oval_flowers_c_reg_fill_mpl",
+    "oval_flowers_c_rot_fill_mpl",
     # 星形模块 (matplotlib)
     "star_mpl",
     "stars_mpl",

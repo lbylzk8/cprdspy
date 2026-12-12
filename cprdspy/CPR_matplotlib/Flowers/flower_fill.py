@@ -9,6 +9,13 @@
     flowers_any_reg  -> flowers_any_reg_fill
     flowers_rot      -> flowers_rot_fill
     flowers_any_rot  -> flowers_any_rot_fill
+    oval_flowers     -> oval_flowers_fill
+    oval_flowers_a   -> oval_flowers_a_fill
+    oval_flowers_reg -> oval_flowers_reg_fill
+    oval_flowers_a_reg -> oval_flowers_a_reg_fill
+    oval_flowers_c   -> oval_flowers_c_fill
+    oval_flowers_c_reg -> oval_flowers_c_reg_fill
+    oval_flowers_c_rot -> oval_flowers_c_rot_fill
 
 统一颜色约定（colors / fill_colors 都支持）:
 
@@ -26,7 +33,9 @@ import matplotlib.pyplot as plt
 
 try:  # 作为包的一部分导入
     from .flower import *
+    from .flower import oval_petal_beta  # 不在 flower.__all__ 里，显式导入
     from .flower_any import *
+    from .flowers_reg import oval_reg_ratio, oval_reg_ratio_c
 except ImportError:  # 直接作为脚本运行：先把仓库根目录加入 sys.path，避免命中旧版安装包
     import os
     import sys
@@ -37,7 +46,9 @@ except ImportError:  # 直接作为脚本运行：先把仓库根目录加入 sy
     if _ROOT not in sys.path:
         sys.path.insert(0, _ROOT)
     from cprdspy.CPR_matplotlib.Flowers.flower import *
+    from cprdspy.CPR_matplotlib.Flowers.flower import oval_petal_beta
     from cprdspy.CPR_matplotlib.Flowers.flower_any import *
+    from cprdspy.CPR_matplotlib.Flowers.flowers_reg import oval_reg_ratio, oval_reg_ratio_c
 
 
 def flowers_fill(
@@ -453,6 +464,440 @@ def flowers_any_rot_fill(
             )
 
 
+def oval_flowers_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    ratio=1.3,
+    M=3,
+    N=12,
+    rot_by_center=True,
+    rotation=0,
+    use_degree=True,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers 的填充版——每层每瓣均可单独配色，大花瓣先画、小花瓣后画。
+
+    颜色参数与 ``flowers_fill`` 相同：``colors`` 可为单色、长度 M 的逐层序列，
+    或 M×N 的逐层逐瓣矩阵；``fill_colors`` / ``fill_color`` 控制填充色。
+    第 j 层把 ``(a, b, d)`` 同乘 ``ratio**(j-1)``、相位多 ``(j-1)·π/N``。
+    其余参数与 ``oval_flowers`` 完全相同（``rotation`` 角度制取决于 ``use_degree``）。
+    """
+    if ratio <= 0:
+        raise ValueError(f"ratio 必须为正数，收到 ratio={ratio!r}")
+    if M < 1 or N < 1:
+        raise ValueError(f"M、N 必须为正整数，收到 M={M!r}, N={N!r}")
+    oval_petal_beta(b, d)  # 校验 0 ≤ d ≤ 2b
+
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+    scales = [ratio**j for j in range(M)]
+    petal_colors = resolve_petal_colors(colors, M, N, color)
+    petal_fill_colors = resolve_fill_colors(fill_colors, fill_color, petal_colors, M, N)
+
+    for k in large_first(scales):
+        s = scales[k]
+        for i in range(N):
+            oval_petal_fill(
+                a=a * s,
+                b=b * s,
+                d=d * s,
+                rotation=rotation_rad + i * 2 * np.pi / N + k * np.pi / N,
+                rot_by_center=rot_by_center,
+                color=petal_colors[k][i],
+                alpha=alpha,
+                fill_color=petal_fill_colors[k][i],
+                fill_alpha=fill_alpha,
+                edge_color=edge_color,
+                edge_width=edge_width,
+                edge_style=edge_style,
+                center=center,
+                points=points,
+                linestyle=linestyle,
+                linewidth=linewidth,
+                label=label,
+                marker=marker,
+                markersize=markersize,
+                markerfacecolor=markerfacecolor,
+                markeredgecolor=markeredgecolor,
+                markeredgewidth=markeredgewidth,
+                ax=ax,
+                use_degree=False,  # rotation 已是弧度
+                plot=plot,
+                **kwargs,
+            )
+
+
+def oval_flowers_a_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    ratio=1.3,
+    M=3,
+    N=12,
+    rotation=0,
+    use_degree=True,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers_a 的填充版——放射模式（``rot_by_center=False``）。
+
+    颜色参数与绘制顺序同 ``oval_flowers_fill``，其余参数与 ``oval_flowers_a`` 相同。
+    """
+    oval_flowers_fill(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rot_by_center=False,
+        rotation=rotation, use_degree=use_degree,
+        color=color, colors=colors, alpha=alpha,
+        fill_color=fill_color, fill_colors=fill_colors, fill_alpha=fill_alpha,
+        edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+        center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth,
+        ax=ax, plot=plot, **kwargs,
+    )
+
+
+def oval_flowers_reg_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    M=3,
+    N=12,
+    rot_by_center=True,
+    rotation=0,
+    use_degree=True,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers_reg 的填充版——ratio 由 :func:`oval_reg_ratio` 自动计算。
+
+    星形/放射由 ``rot_by_center`` 选择，瓣尖落在上一层相邻花瓣的下弧上。
+    颜色参数与绘制顺序同 ``oval_flowers_fill``。
+    """
+    ratio = oval_reg_ratio(a=a, b=b, d=d, N=N, rot_by_center=rot_by_center)
+    oval_flowers_fill(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rot_by_center=rot_by_center,
+        rotation=rotation, use_degree=use_degree,
+        color=color, colors=colors, alpha=alpha,
+        fill_color=fill_color, fill_colors=fill_colors, fill_alpha=fill_alpha,
+        edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+        center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth,
+        ax=ax, plot=plot, **kwargs,
+    )
+
+
+def oval_flowers_a_reg_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    M=3,
+    N=12,
+    rotation=0,
+    use_degree=True,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers_a_reg 的填充版——放射模式 + 自动 ratio。
+
+    ratio 取 :func:`oval_reg_ratio` 的放射分支（存在条件
+    ``tan(π/N) ≤ (4b²−d²)/(4ad)``，不满足时抛 ``ValueError``）。
+    颜色参数与绘制顺序同 ``oval_flowers_fill``。
+    """
+    ratio = oval_reg_ratio(a=a, b=b, d=d, N=N, rot_by_center=False)
+    oval_flowers_fill(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rot_by_center=False,
+        rotation=rotation, use_degree=use_degree,
+        color=color, colors=colors, alpha=alpha,
+        fill_color=fill_color, fill_colors=fill_colors, fill_alpha=fill_alpha,
+        edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+        center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth,
+        ax=ax, plot=plot, **kwargs,
+    )
+
+
+def oval_flowers_c_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    ratio=1.3,
+    M=3,
+    N=12,
+    rotation=0,
+    use_degree=True,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers_c 的填充版——中心汇聚模式（内瓣尖落在原点）。
+
+    颜色参数与绘制顺序同 ``oval_flowers_fill``，其余参数与
+    ``oval_flowers_c`` 相同。
+    """
+    oval_flowers_fill(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rot_by_center="center",
+        rotation=rotation, use_degree=use_degree,
+        color=color, colors=colors, alpha=alpha,
+        fill_color=fill_color, fill_colors=fill_colors, fill_alpha=fill_alpha,
+        edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+        center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth,
+        ax=ax, plot=plot, **kwargs,
+    )
+
+
+def oval_flowers_c_reg_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    M=3,
+    N=12,
+    rotation=0,
+    use_degree=True,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers_c_reg 的填充版——中心汇聚 + 自动 ratio。
+
+    ratio 由 :func:`oval_reg_ratio_c` 给出（存在条件
+    ``tan(π/N) < (b/a)·tanβ``，不满足时抛 ``ValueError``）。
+    颜色参数与绘制顺序同 ``oval_flowers_fill``。
+    """
+    ratio = oval_reg_ratio_c(a=a, b=b, d=d, N=N)
+    oval_flowers_c_fill(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rotation=rotation, use_degree=use_degree,
+        color=color, colors=colors, alpha=alpha,
+        fill_color=fill_color, fill_colors=fill_colors, fill_alpha=fill_alpha,
+        edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+        center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth,
+        ax=ax, plot=plot, **kwargs,
+    )
+
+
+def oval_flowers_c_rot_fill(
+    a=2,
+    b=1,
+    d=0.1,
+    ratio=np.sqrt(2),
+    M=3,
+    N=12,
+    theta=0,
+    rotation=0,
+    color="#0f0",
+    colors=None,
+    alpha=1,
+    fill_color=None,
+    fill_colors=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    use_degree=False,
+    plot=True,
+    **kwargs,
+):
+    """oval_flowers_c_rot 的填充版——中心汇聚 + 任意层间旋转步长 theta。
+
+    第 j 层第 i 瓣角度为 ``rotation + i·2π/N + j·theta``（与
+    ``flowers_rot_fill`` 的角度逻辑一致），每层缩放 ``ratio**(j-1)``。
+    颜色参数与绘制顺序同 ``oval_flowers_fill``。
+    """
+    if ratio <= 0:
+        raise ValueError(f"ratio 必须为正数，收到 ratio={ratio!r}")
+    if M < 1 or N < 1:
+        raise ValueError(f"M、N 必须为正整数，收到 M={M!r}, N={N!r}")
+    oval_petal_beta(b, d)  # 校验 0 ≤ d ≤ 2b
+
+    theta_rad = np.deg2rad(theta) if use_degree else theta
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+    scales = [ratio**j for j in range(M)]
+    petal_colors = resolve_petal_colors(colors, M, N, color)
+    petal_fill_colors = resolve_fill_colors(fill_colors, fill_color, petal_colors, M, N)
+
+    for k in large_first(scales):
+        s = scales[k]
+        for i in range(N):
+            oval_petal_fill(
+                a=a * s,
+                b=b * s,
+                d=d * s,
+                rotation=rotation_rad + i * 2 * np.pi / N + (k + 1) * theta_rad,
+                rot_by_center="center",
+                color=petal_colors[k][i],
+                alpha=alpha,
+                fill_color=petal_fill_colors[k][i],
+                fill_alpha=fill_alpha,
+                edge_color=edge_color,
+                edge_width=edge_width,
+                edge_style=edge_style,
+                center=center,
+                points=points,
+                linestyle=linestyle,
+                linewidth=linewidth,
+                label=label,
+                marker=marker,
+                markersize=markersize,
+                markerfacecolor=markerfacecolor,
+                markeredgecolor=markeredgecolor,
+                markeredgewidth=markeredgewidth,
+                ax=ax,
+                use_degree=False,  # rotation 已是弧度
+                plot=plot,
+                **kwargs,
+            )
+
+
 __all__ = [
     "resolve_petal_colors",
     "resolve_fill_colors",
@@ -463,6 +908,13 @@ __all__ = [
     "flowers_any_reg_fill",
     "flowers_rot_fill",
     "flowers_any_rot_fill",
+    "oval_flowers_fill",
+    "oval_flowers_a_fill",
+    "oval_flowers_reg_fill",
+    "oval_flowers_a_reg_fill",
+    "oval_flowers_c_fill",
+    "oval_flowers_c_reg_fill",
+    "oval_flowers_c_rot_fill",
 ]
 
 

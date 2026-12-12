@@ -671,6 +671,13 @@ def oval_petal(
         plot (bool): 是否绘制图像，默认为True。如果为False，则返回计算得到的坐标。
         **kwargs: 其他传递给 plt.plot 的参数。
 
+    三种挂载方式（``rot_by_center``）：
+        True（默认，星形）：两个支撑椭圆中心在 (0, ∓d/2)，瓣尖在 ±x0；
+        False（放射，``oval_flower_a``）：中心在 (a, ∓d/2)，瓣尖在 a±x0，
+            内尖 a−x0 到原点留有中心洞；
+        "center"（中心，``oval_petal_c``）：中心在 (x0, ∓d/2)，瓣尖在 0 与 2x0，
+            内尖恰好落在原点。
+
     返回:
         如果 plot=True:
             None
@@ -691,7 +698,13 @@ def oval_petal(
     # 计算中心点
     center1 = (center[0], center[1] - d / 2)
     center2 = (center[0], center[1] + d / 2)
-    if rot_by_center:
+    if rot_by_center == "center":
+        # 中心模式（oval_petal_c）：支撑椭圆中心在 (x0, ∓d/2)，
+        # 内瓣尖落在原点、外瓣尖在 2*x0
+        x0 = a * np.sin(beta)
+        center1_rot = rotate_point((x0, center[1] - d / 2), rotation_rad)
+        center2_rot = rotate_point((x0, center[1] + d / 2), rotation_rad)
+    elif rot_by_center:
         center1_rot = rotate_point(center1, rotation_rad)
         center2_rot = rotate_point(center2, rotation_rad)
     else:
@@ -781,6 +794,51 @@ def oval_petal(
         markeredgewidth=markeredgewidth,
         ax=ax,
         use_degree=use_degree,
+        **kwargs,
+    )
+
+
+# 椭圆花瓣（中心汇聚模式 c）
+def oval_petal_c(
+    a=2,
+    b=1,
+    d=0.5,
+    rotation=0,
+    color="#0f0",
+    alpha=1,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    use_degree=True,
+    plot=True,
+    **kwargs,
+):
+    """椭圆花瓣（中心汇聚模式 c，c = center）。
+
+    与 ``oval_petal(rot_by_center=False)``（放射模式）的区别只在平移量：
+    放射模式把支撑椭圆中心放在 (a, ∓d/2)，内瓣尖落在 a−x0，中心留洞；
+    本函数把中心放在 (x0, ∓d/2)，内瓣尖落在**原点**、外瓣尖在 2*x0，
+    因此一圈花瓣天然汇聚于中心。
+
+    参数与 ``oval_petal`` 相同；``rot_by_center`` 固定为 "center"。
+    ``plot=False`` 时同样返回 (x1, y1, x2, y2)。
+    """
+    return oval_petal(
+        a=a, b=b, d=d, rotation=rotation, rot_by_center="center",
+        color=color, alpha=alpha, center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth, ax=ax,
+        use_degree=use_degree, plot=plot,
         **kwargs,
     )
 
@@ -876,6 +934,53 @@ def oval_petal_fill(
         ax.legend()
 
 
+# 椭圆花瓣（带填充，中心汇聚模式 c）
+def oval_petal_c_fill(
+    a=2,
+    b=1,
+    d=0.5,
+    rotation=0,
+    color="#0f0",
+    alpha=1,
+    fill_color=None,
+    fill_alpha=0.3,
+    edge_color=None,
+    edge_width=None,
+    edge_style=None,
+    center=(0, 0),
+    points=1000,
+    linestyle="-",
+    linewidth=1,
+    label=None,
+    marker=None,
+    markersize=5,
+    markerfacecolor="r",
+    markeredgecolor="k",
+    markeredgewidth=1,
+    ax=None,
+    use_degree=True,
+    plot=True,
+    **kwargs,
+):
+    """带填充的椭圆花瓣（中心汇聚模式 c，内瓣尖落在原点）。
+
+    参数与 ``oval_petal_fill`` 相同；``rot_by_center`` 固定为 "center"。
+    """
+    return oval_petal_fill(
+        a=a, b=b, d=d, rotation=rotation, rot_by_center="center",
+        color=color, alpha=alpha,
+        fill_color=fill_color, fill_alpha=fill_alpha,
+        edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+        center=center, points=points,
+        linestyle=linestyle, linewidth=linewidth, label=label,
+        marker=marker, markersize=markersize,
+        markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+        markeredgewidth=markeredgewidth, ax=ax,
+        use_degree=use_degree, plot=plot,
+        **kwargs,
+    )
+
+
 """
 Oval Flower Algorithm
 """
@@ -916,6 +1021,30 @@ def oval_flower_a(
             a, b, d,
             rotation_rad + i * 2 * np.pi / n,
             False,  # rot_by_center
+            color, alpha, center, points,
+            use_degree=False,  # 内部已经转为弧度
+        )
+
+
+def oval_flower_c(
+    a=2, b=1, d=0.1, n=12, rotation=0, use_degree=True,
+    color="#0f0", alpha=1, center=(0, 0), points=1000,
+):
+    """椭圆花瓣花朵（中心汇聚模式 c，c = center）。
+
+    每片花瓣用 ``oval_petal_c`` 绘制：内瓣尖落在原点、外瓣尖在 2*x0，
+    一整圈花瓣在中心无缝汇聚。这是对 ``oval_flower_a``（放射模式，
+    内尖 a−x0 > 0，中心留洞）的补充；``oval_flower_a`` 保持不变。
+
+    rotation (float): 旋转角度（度或弧度取决于 use_degree）。
+    use_degree (bool): rotation 是否使用角度制，默认 True（度）。
+    """
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+    for i in range(n):
+        oval_petal(
+            a, b, d,
+            rotation_rad + i * 2 * np.pi / n,
+            "center",  # rot_by_center
             color, alpha, center, points,
             use_degree=False,  # 内部已经转为弧度
         )
@@ -976,6 +1105,69 @@ def oval_flowers(
                 a=a * s, b=b * s, d=d * s,
                 rotation=rotation_rad + i * 2 * np.pi / N + (j - 1) * np.pi / N,
                 rot_by_center=rot_by_center,
+                color=color, alpha=alpha, center=center, points=points,
+                use_degree=False,  # 内部已经转为弧度
+                ax=ax,
+            )
+
+
+def oval_flowers_a(
+    a=2, b=1, d=0.1, ratio=1.3, M=3, N=12,
+    rotation=0, use_degree=True,
+    color="#0f0", alpha=1, center=(0, 0), points=1000, ax=None,
+):
+    """椭圆花瓣多层花（旋转模式 a，``oval_flowers`` 的放射版）。
+
+    等价于 ``oval_flowers(..., rot_by_center=False)``：每片花瓣先平移到
+    ``(a, ±d/2)`` 再绕原点旋转，从 ``a−x0`` 伸到 ``a+x0``，像一圈向外张开的花瓣。
+    第 j 层整体缩放 ``ratio**(j-1)``、相位多 ``(j-1)·π/N``，层间交错方式与
+    ``oval_flowers`` 相同。
+
+    要让瓣尖恰好落在上一层花瓣的边界弧上，请用
+    ``flowers_reg.oval_flowers_a_reg``（ratio 自动计算）。
+    其余参数说明见 ``oval_flowers`` / ``oval_petal``。
+    """
+    oval_flowers(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rot_by_center=False,
+        rotation=rotation, use_degree=use_degree,
+        color=color, alpha=alpha, center=center, points=points, ax=ax,
+    )
+
+
+def oval_flowers_c(
+    a=2, b=1, d=0.1, ratio=1.3, M=3, N=12,
+    rotation=0, use_degree=True,
+    color="#0f0", alpha=1, center=(0, 0), points=1000, ax=None,
+):
+    """椭圆花瓣多层花（中心汇聚模式 c，c = center）。
+
+    与 ``oval_flowers_a`` 的区别只有平移量：每层把支撑椭圆中心放在
+    (x0, ∓d/2)（而不是 (a, ∓d/2)），所以无论 ``ratio`` 取多少，
+    每片花瓣的内瓣尖都恰好落在原点，外瓣尖在 2*x0*ratio**(j-1)。
+    层间缩放与相位与 ``oval_flowers`` 相同：
+
+        a、b、d 同乘 ratio**(j-1)，相位 = rotation + i·2π/N + (j-1)·π/N
+
+    要让相邻层"严丝合缝"（本层外瓣尖落在上一层相邻花瓣的下边界弧上），
+    请用 ``flowers_reg.oval_flowers_c_reg``。
+
+    参数说明见 ``oval_flowers`` / ``oval_petal_c``。
+    """
+    if ratio <= 0:
+        raise ValueError(f"ratio 必须为正数，收到 ratio={ratio!r}")
+    if M < 1 or N < 1:
+        raise ValueError(f"M、N 必须为正整数，收到 M={M!r}, N={N!r}")
+    oval_petal_beta(b, d)  # 校验 0 ≤ d ≤ 2b
+
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+    for j in range(1, M + 1):
+        s = ratio ** (j - 1)
+        for i in range(N):
+            oval_petal(
+                a=a * s, b=b * s, d=d * s,
+                rotation=rotation_rad + i * 2 * np.pi / N + (j - 1) * np.pi / N,
+                rot_by_center="center",
                 color=color, alpha=alpha, center=center, points=points,
                 use_degree=False,  # 内部已经转为弧度
                 ax=ax,
@@ -1058,6 +1250,45 @@ def oval_flower_a_fill(
         )
 
 
+# 椭圆花瓣花朵（带填充，中心汇聚模式 c）
+def oval_flower_c_fill(
+    a=2, b=1, d=0.1, n=12, rotation=0, use_degree=True,
+    color="#0f0", alpha=1,
+    fill_color=None, fill_alpha=0.3,
+    edge_color=None, edge_width=None, edge_style=None,
+    center=(0, 0), points=1000,
+    linestyle="-", linewidth=1, label=None,
+    marker=None, markersize=5,
+    markerfacecolor="r", markeredgecolor="k", markeredgewidth=1,
+    ax=None, plot=True,
+    **kwargs,
+):
+    """椭圆花瓣花朵（带填充，中心汇聚模式 c）。
+
+    每片花瓣用 ``oval_petal_c_fill`` 绘制，内瓣尖落在原点。
+    新增参数（传递给每片花瓣的填充参数）:
+        fill_color, fill_alpha, edge_color, edge_width, edge_style
+    其余参数与 ``oval_flower_c`` 相同。
+    """
+    rotation_rad = np.deg2rad(rotation) if use_degree else rotation
+    for i in range(n):
+        oval_petal_fill(
+            a, b, d,
+            rotation_rad + i * 2 * np.pi / n,
+            rot_by_center="center",
+            color=color, alpha=alpha,
+            fill_color=fill_color, fill_alpha=fill_alpha,
+            edge_color=edge_color, edge_width=edge_width, edge_style=edge_style,
+            center=center, points=points,
+            linestyle=linestyle, linewidth=linewidth, label=label,
+            marker=marker, markersize=markersize,
+            markerfacecolor=markerfacecolor, markeredgecolor=markeredgecolor,
+            markeredgewidth=markeredgewidth, ax=ax,
+            use_degree=False, plot=plot,
+            **kwargs,
+        )
+
+
 __all__ = [
     "flower_petal",
     "flower_petal_fill",
@@ -1067,10 +1298,16 @@ __all__ = [
     "rotate_point",
     "oval_petal_a",
     "oval_petal",
+    "oval_petal_c",
     "oval_petal_fill",
+    "oval_petal_c_fill",
     "oval_flower",
     "oval_flower_fill",
     "oval_flower_a",
     "oval_flower_a_fill",
+    "oval_flower_c",
+    "oval_flower_c_fill",
     "oval_flowers",
+    "oval_flowers_a",
+    "oval_flowers_c",
 ]

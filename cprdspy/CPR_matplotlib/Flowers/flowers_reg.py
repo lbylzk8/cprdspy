@@ -203,6 +203,75 @@ def oval_reg_ratio(a=2, b=1, d=0.1, N=12, rot_by_center=True):
     return (a + x0) / u
 
 
+def oval_reg_ratio_c(a=2, b=1, d=0.1, N=12):
+    r"""中心汇聚模式（``oval_flowers_c``）的"规整"层间缩放比 ratio。
+
+    几何设定与 ``oval_reg_ratio`` 的星形/放射分支不同：花瓣的内瓣尖在原点，
+    外瓣尖在 2*x0（x0 = a·sinβ，β = arccos(d/2b)），支撑椭圆中心在 (x0, ∓d/2)。
+
+    吻合条件：第 j 层某片花瓣（轴线取 0）的**外瓣尖**（2x0），在叠加
+    第 j+1 层的层间转角 δ = π/N 后，恰好落在第 j+1 层相邻花瓣的**下边界弧**上。
+    设第 j+1 层缩放为 s、记 u = 2x0/s，把瓣尖变换到该层花瓣自身坐标系后，
+    下边界（上支撑椭圆，中心 (x0, d/2)）的条件为
+
+    .. math::
+        \left(\frac{u\cos\delta-x_0}{a}\right)^2
+        + \left(\frac{u\sin\delta+d/2}{b}\right)^2 = 1
+
+    注意 u = 0（原点）恒是解，因为
+
+    .. math:: \frac{x_0^2}{a^2}+\frac{d^2}{4b^2}=\sin^2\beta+\cos^2\beta=1,
+
+    展开后常数项恰好消去：
+
+    .. math:: F(u)=\left(\frac{\cos^2\delta}{a^2}+\frac{\sin^2\delta}{b^2}\right)u^2
+              + \left(\frac{d\sin\delta}{b^2}-\frac{2x_0\cos\delta}{a^2}\right)u = 0,
+
+    唯一正根 u* = −B/A，ratio = 2x0/u*。
+    存在条件 u* > 0，等价于
+
+    .. math:: \tan\delta < \frac{b}{a}\tan\beta,
+
+    即层内花瓣太少（δ 大）或花瓣太宽（β 小）时无解，抛 ValueError。
+    δ → 0 时 F(2x0) → 0，u* → 2x0，ratio → 1。
+
+    推导与数值校验见 ``docs/flower-petal-mathematics.md`` §5.6。
+
+    Parameters
+    ----------
+    a, b, d : float
+        单片椭圆花瓣参数（同 ``oval_petal_c``）。
+    N : int
+        每层花瓣数（δ = π/N）。
+
+    Returns
+    -------
+    float
+        层间缩放比 ratio（> 1）。
+    """
+    b = float(b)
+    d = abs(float(d))
+    beta = oval_petal_beta(b, d)  # 校验 b>0、0≤d≤2b，并给出 β
+    if N < 2:
+        raise ValueError(f"N 至少为 2（δ=π/N 才有意义），收到 N={N!r}")
+
+    delta = np.pi / N
+    ca, sa = np.cos(delta), np.sin(delta)
+    x0 = a * np.sin(beta)
+    A = ca * ca / (a * a) + sa * sa / (b * b)
+    B = -2.0 * x0 * ca / (a * a) + d * sa / (b * b)
+    u = -B / A
+    if u <= 0:
+        raise ValueError(
+            f"中心汇聚模式下 ratio 无解：花瓣太宽或层内瓣数太少。"
+            f"存在条件为 tan(π/N) < (b/a)·tanβ，"
+            f"当前 a={a!r}, b={b!r}, d={d!r}, N={N!r} "
+            f"（tan(π/N)={np.tan(delta):.6g}，右端={b / a * np.tan(beta):.6g}）。"
+            f"可增大 N 或减小 d。"
+        )
+    return 2.0 * x0 / u
+
+
 def oval_flowers_reg(
     a=2, b=1, d=0.1, M=3, N=12,
     rot_by_center=True,
@@ -219,6 +288,48 @@ def oval_flowers_reg(
     oval_flowers(
         a=a, b=b, d=d, ratio=ratio, M=M, N=N,
         rot_by_center=rot_by_center,
+        rotation=rotation, use_degree=use_degree,
+        color=color, alpha=alpha, center=center, points=points, ax=ax,
+    )
+
+
+def oval_flowers_a_reg(
+    a=2, b=1, d=0.1, M=3, N=12,
+    rotation=0, use_degree=True,
+    color="#0f0", alpha=1, center=(0, 0), points=1000, ax=None,
+):
+    """椭圆多层花放射模式的"规整"版本——自动计算层间缩放比 ratio。
+
+    等价于 ``oval_flowers_reg(..., rot_by_center=False)``：ratio 取
+    :func:`oval_reg_ratio` 的放射分支（大根），让本层每片花瓣的瓣尖
+    （``a+x0``）恰好落在上一层相邻花瓣（多转 δ = π/N）的下边界弧上。
+    参数含义与存在条件（``tan(π/N) ≤ (4b²−d²)/(4ad)``，不满足时抛
+    ``ValueError``）见 :func:`oval_reg_ratio`；其余参数与 ``oval_flowers`` 相同。
+    """
+    ratio = oval_reg_ratio(a=a, b=b, d=d, N=N, rot_by_center=False)
+    oval_flowers(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
+        rot_by_center=False,
+        rotation=rotation, use_degree=use_degree,
+        color=color, alpha=alpha, center=center, points=points, ax=ax,
+    )
+
+
+def oval_flowers_c_reg(
+    a=2, b=1, d=0.1, M=3, N=12,
+    rotation=0, use_degree=True,
+    color="#0f0", alpha=1, center=(0, 0), points=1000, ax=None,
+):
+    """椭圆多层花中心汇聚模式的"规整"版本——自动计算层间缩放比 ratio。
+
+    ratio 由 :func:`oval_reg_ratio_c` 给出：让本层每片花瓣的外瓣尖（2x0）
+    恰好落在上一层相邻花瓣（多转 δ = π/N）的下边界弧上；所有层的内瓣尖
+    始终汇聚于原点。存在条件 ``tan(π/N) < (b/a)·tanβ``，不满足时抛
+    ``ValueError``。其余参数与 ``oval_flowers_c`` 相同。
+    """
+    ratio = oval_reg_ratio_c(a=a, b=b, d=d, N=N)
+    oval_flowers_c(
+        a=a, b=b, d=d, ratio=ratio, M=M, N=N,
         rotation=rotation, use_degree=use_degree,
         color=color, alpha=alpha, center=center, points=points, ax=ax,
     )

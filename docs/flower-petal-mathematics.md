@@ -17,7 +17,7 @@
 | 任意宽度都闭合的圆弧透镜 `petal_any`：L、w、θ_p 的恒等式 | §2 |
 | 相邻花瓣交叠比 R/r：黄金比 φ² 从哪来 | §3 |
 | 椭圆花瓣：闭合条件 cosβ=d/2b、参数角 ≠ 方位角、两种组装 | §4 |
-| 多层花 `flowers` / `flowers_any` / `oval_flowers`：缩放、错位与椭圆规整 ratio 推导 | §5 |
+| 多层花 `flowers` / `flowers_any` / `oval_flowers`：缩放、错位与椭圆规整 ratio 推导；中心汇聚模式 `_c`（放射模式留洞的原因与修复） | §5 |
 | 3D 椭球冠花瓣：切口角 θ=π/2−π/n 的来历、两半拼接、层栈与 curl | §6 |
 | 参数速查表、常见错误（d 记号混乱、方位角陷阱等） | §7 |
 | 源码/文档索引、数值校验记录 | §8 |
@@ -35,6 +35,7 @@
 | 图 7 `fig7-petal-3d.png` | 椭球帽 → 两半拼接 → 正投影轮廓 | §6.2–6.3 |
 | 图 8 `fig8-flower-3d.png` | 3D 椭球花瓣花（5 层 × 12 瓣） | §6.4 |
 | 图 9 `fig9-oval-multilayer-reg.png` | 椭圆多层花的吻合（星形 / 放射）与三层整花 | §5.4 |
+| 图 10 `fig10-oval-center-mode.png` | 放射模式中心留洞 vs 中心模式汇聚原点；`_c` 的落弧条件 | §5.6 |
 
 ---
 
@@ -509,18 +510,19 @@ $$
 1. `β = arccos(d/2b)`，按 §4.1 取两段弧；
 2. 按 `rot_by_center` 决定旋转方式（见 §4.4）。
 
-### 4.4 两种组装方式
+### 4.4 三种组装方式
 
 | 函数 | `rot_by_center` | 支撑椭圆中心 | 花瓣两端的半径 | 视觉效果 |
 |---|---|---|---|---|
 | `oval_flower_a` | `False` | 先放到 `(a, ±d/2)`，再随花瓣一起绕 `O` 转 | 基部 `a−x0`，瓣尖 `a+x0` | **放射状**，瓣尖朝外，中心留小空隙 |
 | `oval_flower` | `True` | 先放在 `(0, ±d/2)`（关于 `O` 对称），整瓣绕 `O` 转 | `±x0`，跨过花心 | **星形交叠**，花瓣在中心互相压盖 |
+| `oval_flower_c` | `"center"` | 先放到 `(x0, ±d/2)`，再随花瓣一起绕 `O` 转 | 基部 `0`，瓣尖 `2x0` | **中心汇聚**，内尖落在原点（§5.6） |
 
 ![图 6　三种组装方式](images/flower-math/fig6-assembly-modes.png)
 
 *图 6：左 `oval_flower_a`（放射）；中 `oval_flower`（星形）；右 `flowers` 多层圆弧花（§5）。*
 
-为什么"整瓣绕中心转"会成星形：`rot_by_center=True` 时一片花瓣本身就跨过 `O`（两个尖端 `±x0` 在 `O` 两侧），相邻花瓣以 `2π/n` 为间隔互相切割，交叠区在中心形成花瓣状的星。`rot_by_center=False` 时每片花瓣都在半径 `a−x0` 之外，互不压盖（`d` 小的时候）。
+为什么"整瓣绕中心转"会成星形：`rot_by_center=True` 时一片花瓣本身就跨过 `O`（两个尖端 `±x0` 在 `O` 两侧），相邻花瓣以 `2π/n` 为间隔互相切割，交叠区在中心形成花瓣状的星。`rot_by_center=False` 时每片花瓣都在半径 `a−x0` 之外，互不压盖（`d` 小的时候）。第三行 `"center"` 是后加的中心汇聚模式：它和放射模式只差平移量，却能让内尖精确落在原点——问题与推导见 §5.6。
 
 ### 4.5 代码
 
@@ -547,11 +549,12 @@ plt.gca().set_aspect("equal"); plt.axis("off"); plt.show()
 
 ```python
 from cprdspy.CPR_matplotlib.Flowers.flower import (
-    oval_petal, oval_flower, oval_flower_a, oval_petal_beta)
+    oval_petal, oval_flower, oval_flower_a, oval_flower_c, oval_petal_beta)
 
 oval_petal(a=2, b=1, d=0.5)                    # 单片，整瓣绕中心旋转模式
 oval_flower(a=2, b=0.9, d=0.2, n=6)            # 星形交叠
 oval_flower_a(a=2, b=0.9, d=0.2, n=6)          # 放射状
+oval_flower_c(a=2, b=0.9, d=0.2, n=6)          # 中心汇聚（内尖在原点）
 beta = oval_petal_beta(b=1.15, d=1.4)          # arccos(d/2b)，d>2b 抛 ValueError
 
 # 只取坐标：返回 (x1, y1, x2, y2)
@@ -603,7 +606,7 @@ $$
 - **缩放**：每层把 `(a, b, d)` **三个参数一起**乘 `s_j`。椭圆花瓣的形状由 `a:b:d` 的比例决定，只缩 `a、b` 会把花瓣越缩越"扁"，层与层不再相似；
 - **相位**：没有 `flowers` 里那个 `+π/2`——椭圆家族（§4）的朝向约定就是"旋转角 0 时花瓣轴指向 +x"，不再额外加半圈。
 
-`rot_by_center` 沿用 §4.4 的两种组装：`True` 星形（默认，整瓣跨过花心）、`False` 放射（从 `a−x0` 伸到 `a+x0`）。
+`rot_by_center` 沿用 §4.4 的组装方式：`True` 星形（默认，整瓣跨过花心）、`False` 放射（从 `a−x0` 伸到 `a+x0`）；此外 `oval_flowers_c` 使用第三种组装 `"center"`（内尖在原点，见 §5.6）。
 
 ### 5.4 规整 ratio：让瓣尖落在上一层弧上
 
@@ -687,9 +690,172 @@ oval_reg_ratio(a=2, b=1, d=0.5, N=6)                      # 1.606037（星形）
 oval_reg_ratio(a=2, b=1, d=0.5, N=6, rot_by_center=False) # 3.032740（放射）
 oval_flowers_reg(a=2, b=1, d=0.5, M=3, N=6)               # 图 9 右
 
+# 放射模式便捷入口（分别等价于 rot_by_center=False 的上面两式）
+from cprdspy.CPR_matplotlib.Flowers.flower import oval_flowers_a
+from cprdspy.CPR_matplotlib.Flowers.flowers_reg import oval_flowers_a_reg
+oval_flowers_a(a=2, b=1, d=0.5, ratio=3.032740, M=3, N=6)
+oval_flowers_a_reg(a=2, b=1, d=0.5, M=3, N=6)
+
+# 填充版（逐层逐瓣配色，大花瓣先画、小花瓣叠在上面）
+from cprdspy.CPR_matplotlib.Flowers.flower_fill import (
+    oval_flowers_reg_fill, oval_flowers_a_reg_fill)
+oval_flowers_reg_fill(a=2, b=1, d=0.5, M=3, N=6,
+                      colors=["#264653", "#2a9d8f", "#e9c46a"], fill_alpha=0.55)
+oval_flowers_a_reg_fill(a=2, b=1, d=0.5, M=3, N=6,
+                        colors=["#e76f51", "#f4a261", "#e9c46a"], fill_alpha=0.55)
+
 # 顶层别名
-from cprdspy import oval_flowers_mpl, oval_flowers_reg_mpl, oval_reg_ratio_mpl
+from cprdspy import (oval_flowers_mpl, oval_flowers_reg_mpl, oval_reg_ratio_mpl,
+                     oval_flowers_a_mpl, oval_flowers_a_reg_mpl,
+                     oval_flowers_fill_mpl, oval_flowers_a_fill_mpl,
+                     oval_flowers_reg_fill_mpl, oval_flowers_a_reg_fill_mpl)
 ```
+
+### 5.6 中心汇聚模式 `_c`：放射模式为什么会留洞
+
+**问题现象。** 用 `oval_flowers_a_reg(a=1, b=1, d=1.53)` 和
+`oval_flowers_a_reg(a=1, b=2, d=2)` 画多层花时，花瓣没有在中心汇聚，而是围出一个空洞。
+这不是 ratio 算错了，而是**放射模式的挂载点**决定的：§5.3 的 `rot_by_center=False`
+把支撑椭圆中心放在 `(a, ∓d/2)`，花瓣两端在 `a±x0`，内瓣尖到原点的距离恒为
+
+$$
+a-x_0=a\,(1-\sin\beta).
+$$
+
+圆族 `x0=a`（`β=π/2`）时它等于 0，所以圆弧透镜 `petal_any` 没有这个问题；
+椭圆花瓣 `x0=a\sin\beta<a`，**必然留洞**：
+
+| `a, b, d` | `β = arccos(d/2b)` | `x0 = a sinβ` | 中心洞 `a−x0` |
+|---|---|---|---|
+| `1, 1, 1.53` | 40.09° | 0.644030 | 0.355970 |
+| `1, 2, 2` | 60.00° | 0.866025 | 0.133975 |
+| `2, 1, 0.5` | 75.52° | 1.936492 | 0.063508 |
+
+![图 10　放射留洞 vs 中心汇聚](images/flower-math/fig10-oval-center-mode.png)
+
+*图 10：(a) 放射模式 `_a` 的内尖在 `a−x0`，中心留洞；(b) 中心模式 `_c` 的所有层内尖都落在原点；(c) `_c` 的落弧条件——本层外尖 `P′` 恰好落在上一层（缩放 `ratio`、多转 `δ=π/N`）花瓣的红色下弧上。*
+
+**解决思路：只改平移量。** 保留 `_a` 系列不动（向后兼容），新增 `_c` 系列
+（c = center）：把支撑椭圆中心从 `(a, ∓d/2)` 平移到 `(x0, ∓d/2)`。花瓣的局部
+`x` 区间随之从 `[a−x0, a+x0]` 变成
+
+$$
+[\,0,\;2x_0\,],
+$$
+
+内瓣尖精确落在原点、外瓣尖在 `2x0`。多层花每层把 `(a, b, d)` 同乘 `s_j`，
+`x0` 也同比例缩放，因此**每一层的内尖都在原点**（图 10b）。
+
+**规整 ratio 的推导。** 与 §5.4 用同一个归约：取本层一片花瓣（轴线 0），其外瓣尖
+`P=(2x0, 0)`；上一层相邻花瓣缩放 `s`（`s`=ratio）、多转 `δ=π/N`。把 `P` 除以 `s`、
+再反转 `δ`，送进单位花瓣的坐标系：
+
+$$
+P'=u\,(\cos\delta,\,-\sin\delta),\qquad u=\frac{2x_0}{s}.
+$$
+
+中心模式下单位花瓣的下边界弧来自**上支撑椭圆**，中心 `(x0, d/2)`，所以 `P′` 必须满足
+
+$$
+\left(\frac{u\cos\delta-x_0}{a}\right)^2
++\left(\frac{u\sin\delta+d/2}{b}\right)^2=1 .
+$$
+
+关键一步：把 `u=0`（原点）代入左端，
+
+$$
+\frac{x_0^2}{a^2}+\frac{d^2}{4b^2}
+=\sin^2\beta+\cos^2\beta=1,
+$$
+
+**原点恒在弧上**。所以展开后常数项恰好消去，方程退化为一次因式：
+
+$$
+F(u)=\underbrace{\left(\frac{\cos^2\delta}{a^2}+\frac{\sin^2\delta}{b^2}\right)}_{A}u^2
++\underbrace{\left(\frac{d\sin\delta}{b^2}-\frac{2x_0\cos\delta}{a^2}\right)}_{B}u=0 .
+$$
+
+非零根唯一：
+
+$$
+\boxed{\
+\text{ratio}=\frac{2x_0}{u_*},\qquad
+u_*=-\frac{B}{A}
+=\frac{2x_0b^2\cos\delta-a^2d\sin\delta}
+{b^2\cos^2\delta+a^2\sin^2\delta}\ }
+$$
+
+存在条件 `u*>0`，整理后为
+
+$$
+\tan\delta<\frac{b}{a}\tan\beta .
+$$
+
+ratio 一定大于 1：`F(2x0)` 在 `δ=0` 处为 0，对 `δ` 的导数为 `2x0·d/b²>0`，
+故 `δ>0` 时 `F(2x0)>0`，而 `A>0`、两根为 `0` 与 `u*`，必然 `u*<2x0`；
+`δ→0` 时 `u*→2x0`，`ratio→1`，与 §5.4 的极限行为一致。
+
+数值例子：
+
+| `a, b, d, N` | `tan(π/N)` | `(b/a)tanβ` | `_c` ratio |
+|---|---|---|---|
+| `1, 1, 1.53, 12` | 0.267949 | 0.841787 | 1.518621 |
+| `1, 2, 2, 12` | 0.267949 | 3.464102 | 1.065695 |
+| `2, 1, 0.5, 6` | 0.577350 | 1.936492 | 2.879111 |
+| `3, 1, 0.5, 3` | 1.732051 | 1.290994 | 无解（`u*<0`，抛 `ValueError`） |
+
+**技术代码。** 所有 `_c` 函数都只是把中心平移量换成 `x0`，其余层缩放、相位、
+配色与对应旧函数完全一致：
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from cprdspy.CPR_matplotlib.Flowers.flower import (
+    oval_flower_c, oval_flowers_c)
+from cprdspy.CPR_matplotlib.Flowers.flowers_reg import (
+    oval_reg_ratio_c, oval_flowers_c_reg)
+from cprdspy.CPR_matplotlib.Flowers.flowers_rot import oval_flowers_c_rot
+from cprdspy.CPR_matplotlib.Flowers.flower_fill import (
+    oval_flowers_c_fill, oval_flowers_c_reg_fill, oval_flowers_c_rot_fill)
+
+# 用户报告的两个参数：ratio 自动，所有层汇聚原点
+print(round(oval_reg_ratio_c(1, 1, 1.53, 12), 6))   # 1.518621
+print(round(oval_reg_ratio_c(1, 2, 2.0, 12), 6))    # 1.065695
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 4.5))
+oval_flowers_c_reg(a=1, b=1, d=1.53, M=3, N=12, ax=axes[0])
+oval_flowers_c_reg(a=1, b=2, d=2.0, M=3, N=12, ax=axes[1])
+for ax in axes:
+    ax.set_aspect("equal")
+    ax.axis("off")
+plt.show()
+
+# 手调 ratio / 任意层间转角 / 逐层逐瓣配色填充
+oval_flowers_c(a=2, b=1, d=0.5, ratio=1.3, M=3, N=6)
+oval_flowers_c_rot(a=2, b=1, d=0.5, ratio=1.3, M=3, N=6, theta=np.pi / 12)
+oval_flowers_c_reg_fill(a=2, b=1, d=0.5, M=3, N=6,
+                        colors=["#264653", "#2a9d8f", "#e9c46a"],
+                        fill_alpha=0.55)
+plt.show()
+
+# 顶层别名
+from cprdspy import (oval_flowers_c_mpl, oval_flowers_c_reg_mpl,
+                     oval_flowers_c_rot_mpl, oval_flowers_c_fill_mpl,
+                     oval_flowers_c_reg_fill_mpl, oval_flowers_c_rot_fill_mpl)
+```
+
+`_c` 系列与对应旧函数的命名是一一对应的：
+
+| 旧（保持不变） | 新中心模式 | 说明 |
+|---|---|---|
+| `oval_petal` / `oval_petal_a` | `oval_petal_c` | 单片，内尖平移 `a−x0 → 0` |
+| `oval_petal_fill` | `oval_petal_c_fill` | 单片填充 |
+| `oval_flower` / `oval_flower_a` | `oval_flower_c` | 单层 |
+| `oval_flower_fill` / `oval_flower_a_fill` | `oval_flower_c_fill` | 单层填充 |
+| `oval_flowers` / `oval_flowers_a` | `oval_flowers_c` | 多层，层缩放与相位不变 |
+| `oval_reg_ratio` / `oval_flowers_reg` / `oval_flowers_a_reg` | `oval_reg_ratio_c` / `oval_flowers_c_reg` | 自动 ratio：`2x0/u*` |
+| `flowers_rot` 家族 | `oval_flowers_c_rot` | 层间任意转角 `theta` |
+| `oval_flowers_fill` 家族 | `oval_flowers_c_fill` / `_reg_fill` / `_rot_fill` | 填充版 |
 
 ---
 
@@ -867,6 +1033,7 @@ draw_matplotlib(batches, title="Rose")                   # 静态预览
 | 椭圆多层缩放/相位 | `s_j=ratio^(j−1)`，`(a,b,d)` 同步缩放；相位 `2πi/N+(j−1)π/N`（无 `+π/2`） |
 | 椭圆规整 ratio（星形） | `A u²+a²d sinδ·u+a²(d²/4−b²)=0`，唯一正根 `u*`，`ratio=x0/u*`（`δ=π/N`，`A=b²cos²δ+a²sin²δ`） |
 | 椭圆规整 ratio（放射） | `A u²+(a²d sinδ−2ab²cosδ)u+a²d²/4=0`，大根 `u*`，`ratio=(a+x0)/u*`；存在条件 `tanδ≤(4b²−d²)/(4ad)` |
+| 椭圆规整 ratio（中心 `_c`） | `A u²+B u=0`，`A=cos²δ/a²+sin²δ/b²`，`B=d sinδ/b²−2x0 cosδ/a²`，`u*=−B/A`，`ratio=2x0/u*`；存在条件 `tanδ<(b/a)tanβ` |
 | 3D 切口角 | `θ=π/2−π/n`，`x_d=a sinθ`，`y_d=c cosθ` |
 | 3D 正投影 | 2D 椭圆花瓣（半轴 `a,c`，`d=2c sin(π/n)`）= 经典 2D 花瓣 `x` 向拉伸 `a/c` |
 
@@ -880,6 +1047,7 @@ draw_matplotlib(batches, title="Rose")                   # 静态预览
 6. **3D 不是 2D 挤出**：3D 花瓣是两片椭球冠沿缝铰接，正投影才是 2D 椭圆透镜；正因如此切口角 `θ=π/2−π/n` 与 2D 完全同源。
 7. **椭圆多层只缩 a、b 不缩 d**：`oval_flowers` 每层把 `(a,b,d)` **一起**乘 `ratio^(j−1)`；漏掉 `d` 会让各层形状不相似，§5.4 的吻合推导随之失效。
 8. **星形/放射的 ratio 混用**：两种模式的二次方程不同、数值差很多（`a=2,b=1,d=0.5,N=6`：星形 1.606 vs 放射 3.033）；放射模式还有存在条件 `tan(π/N)≤(4b²−d²)/(4ad)`，且 `oval_reg_ratio` 的 `rot_by_center` 必须与绘图时一致。
+9. **把放射模式 `_a` 当中心汇聚**：`_a` 的内瓣尖在 `a−x0`，椭圆花瓣 `x0=a sinβ<a`，中心必然留洞（`a=1,b=1,d=1.53` 时洞半径 0.356）。要内尖落在原点请用 `_c` 系列（§5.6）；圆透镜 `petal_any` 没有这个问题，因为它的 `x0=a`。
 
 ---
 
@@ -889,9 +1057,11 @@ draw_matplotlib(batches, title="Rose")                   # 静态预览
 
 | 文件 | 内容 |
 |---|---|
-| `cprdspy/CPR_matplotlib/Flowers/flower.py` | `flower_petal`、`flower`、`flowers`、`oval_petal_beta`、`oval_petal_a`、`oval_petal`、`oval_flower`、`oval_flower_a`、`oval_flowers`、`rotate_point` |
+| `cprdspy/CPR_matplotlib/Flowers/flower.py` | `flower_petal`、`flower`、`flowers`、`oval_petal_beta`、`oval_petal_a`、`oval_petal`、`oval_petal_c`、`oval_flower`、`oval_flower_a`、`oval_flower_c`、`oval_flowers`、`oval_flowers_a`、`oval_flowers_c`、`rotate_point` |
 | `cprdspy/CPR_matplotlib/Flowers/flower_any.py` | `petal_any`、`flowers_any`、颜色工具 |
-| `cprdspy/CPR_matplotlib/Flowers/flowers_reg.py` | `flowers_reg`、`flowers_any_reg`、`oval_reg_ratio`、`oval_flowers_reg` |
+| `cprdspy/CPR_matplotlib/Flowers/flowers_reg.py` | `flowers_reg`、`flowers_any_reg`、`oval_reg_ratio`、`oval_reg_ratio_c`、`oval_flowers_reg`、`oval_flowers_a_reg`、`oval_flowers_c_reg` |
+| `cprdspy/CPR_matplotlib/Flowers/flowers_rot.py` | `flowers_rot`、`flowers_any_rot`、`oval_flowers_c_rot` |
+| `cprdspy/CPR_matplotlib/Flowers/flower_fill.py` | 统一填充版（逐层逐瓣配色）：`flowers*_fill`、`oval_flowers*_fill`、`resolve_petal_colors`、`resolve_fill_colors`、`large_first` |
 | `cprdspy/CPR_matplotlib/Arcs/arc.py` | `arc`（圆）、`oval_arc`（椭圆弧的旋转+平移） |
 | `cprdspy/CPR_3D/ellipsoid_flower.py` | `petal`、`place`、`flower`、`rose_layers`、`ROSE`、`draw_matplotlib`、`draw_plotly` |
 | `cprdspy/CPR_3D/web_flower/` | JS 版：`geometry.py`（生成元+curl）、`flower_spec.py`（预设）、`README.md`、`tests/` |
@@ -920,6 +1090,12 @@ draw_matplotlib(batches, title="Rose")                   # 静态预览
 | 星形 ratio 恒有解与 `N→∞` 极限 | `N=2000` 时 1.000815→1；`d=0,a=b` 恒为 1.000000 |
 | 放射模式无解检测 | `(a,b,d,N)=(3,1.15,1.4,16)`：`tan(π/16)=0.19891 > 0.19821` → `ValueError`；`N=2` 亦抛错 |
 | `oval_flowers` 层缩放与相位 | 36 片；第 j 层 `(a,b,d)` 均 ×`ratio^(j−1)`，相位 `+(j−1)π/N`（逐片核对） |
+| `oval_flowers_a` / `oval_flowers_a_reg` | 等价于 `rot_by_center=False`：层缩放、相位逐项一致；`a=2,b=1,d=0.5,N=6` 放射 ratio `3.032740` |
+| `_c` 几何：内尖 `0`、外尖 `2x0` | 误差 `<1e-12`（`oval_petal_c` 两弧端点在原点与 `2x0`，旋转任意角度仍闭合） |
+| `_c` 规整 ratio 落弧回代 | 残差 `<3e-15`；用户参数 `(1,1,1.53,12)` → 1.518621，`(1,2,2,12)` → 1.065695 |
+| `_c` 无解检测与 `N→∞` 极限 | `(3,1,0.5,3)`：`tan(π/3)=1.732 > 1.290994` → `ValueError`；`N=2000` 时 ratio→1 |
+| `oval_flowers_c` 层缩放/相位、`_rot` 角度 | 逐片核对：`(a,b,d)` ×`ratio^(j−1)`，相位 `i·2π/N+(j−1)π/N`；`_rot` 为 `i·2π/N+j·theta` |
+| `oval_flowers*_fill` 配色与绘制顺序 | 4 个填充版均按 `large_first` 先大后小；逐层 `colors` / `fill_colors` 回代一致（`tests/test_flower_oval.py`） |
 | 3D 缝边曲线 = 2D 花瓣 `x` 向拉伸 `a/c` | 参数点误差 `<1e-12` |
 | 3D 两半镜像 `left=(2x_d−x,−y,z)` | `allclose` |
 | `rose_layers(5,12)` vs 手工 `ROSE` | `scale` 最大差 0.182，`rx` 最大差 7.5° |

@@ -765,6 +765,88 @@ def fig9_oval_multilayer():
     save(fig, "fig9-oval-multilayer-reg.png")
 
 
+# ---------------------------------------------------------------------------
+# 图 10：中心汇聚模式 _c —— 放射模式为何留洞、_c 如何补上
+# ---------------------------------------------------------------------------
+def fig10_oval_center_mode():
+    import importlib
+
+    fr = importlib.import_module("cprdspy.CPR_matplotlib.Flowers.flowers_reg")
+    a0, b0, d0, N = 1.0, 1.0, 1.53, 12
+    beta = math.acos(d0 / (2 * b0))
+    x0 = a0 * math.sin(beta)
+    hole = a0 - x0
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.6, 5.8))
+
+    # ---- (a) 放射模式：内瓣尖 a−x0，中心留洞 ----
+    ax = axes[0]
+    fr.oval_flowers_a_reg(a=a0, b=b0, d=d0, M=3, N=N,
+                          color="#2a6fdb", alpha=0.85, ax=ax)
+    th = np.linspace(0.0, 2 * math.pi, 400)
+    ax.plot(hole * np.cos(th), hole * np.sin(th), "--", color="#c1121f", lw=1.6)
+    ax.plot([0, hole], [0, 0], color="#c1121f", lw=1.2)
+    ax.annotate(f"中心洞半径\n$a-x_0$ = {hole:.4f}", xy=(hole * 0.5, 0.0),
+                xytext=(1.9, 1.9), fontsize=10, ha="left",
+                arrowprops=dict(arrowstyle="->", lw=0.9, color="#c1121f"))
+    lim = (a0 + x0) * fr.oval_reg_ratio(a0, b0, d0, N, rot_by_center=False) ** 2 + 0.6
+    ax.set_xlim(-lim, lim)
+    ax.set_ylim(-lim, lim)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(f"(a) 放射模式 _a：内尖 $a-x_0$，中心留洞（$N={N}$）", fontsize=10.5)
+
+    # ---- (b) 中心模式：内瓣尖全部落在原点 ----
+    ax = axes[1]
+    fr.oval_flowers_c_reg(a=a0, b=b0, d=d0, M=3, N=N,
+                          color="#2a9d8f", alpha=0.9, ax=ax)
+    ax.plot(0, 0, "o", color="#c1121f", ms=7, zorder=10)
+    ax.annotate("内瓣尖 = 原点", xy=(0, 0), xytext=(0.55, -2.35), fontsize=10,
+                arrowprops=dict(arrowstyle="->", lw=0.9, color="#c1121f"))
+    limc = 2 * x0 * fr.oval_reg_ratio_c(a0, b0, d0, N) ** 2 + 0.5
+    ax.set_xlim(-limc, limc)
+    ax.set_ylim(-limc, limc)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(f"(b) 中心模式 _c：所有层汇聚原点（$N={N}$）", fontsize=10.5)
+
+    # ---- (c) 落弧条件的几何：外尖 P′ 落在大层下弧上 ----
+    ax = axes[2]
+    rho = fr.oval_reg_ratio_c(a0, b0, d0, N)
+    delta = math.pi / N
+    u = 2 * x0 / rho
+
+    up, dn = oval_petal_pts(a0, b0, d0, 0.0, x0)
+    poly = np.hstack([up, dn[:, ::-1]])
+    ax.fill(poly[0], poly[1], color="#fff3cd", alpha=0.95, zorder=1)
+    ax.plot(up[0], up[1], color="#b0b7c3", lw=1.5, ls="--", zorder=2)
+    ax.plot(dn[0], dn[1], color="#c1121f", lw=2.6, zorder=3)
+
+    up_s, dn_s = oval_petal_pts(a0 / rho, b0 / rho, d0 / rho, -delta, x0 / rho)
+    ax.plot(up_s[0], up_s[1], color="#2a6fdb", lw=1.5, zorder=4)
+    ax.plot(dn_s[0], dn_s[1], color="#2a6fdb", lw=1.5, zorder=4)
+
+    P = np.array([u * math.cos(delta), -u * math.sin(delta)])
+    ax.plot(*P, "o", color="k", ms=6.5, zorder=7)
+    ax.annotate(r"$P'=u(\cos\delta,-\sin\delta)$", xy=P,
+                xytext=P + np.array([-0.02, 0.42]), fontsize=9.5, ha="center",
+                arrowprops=dict(arrowstyle="->", lw=0.9, shrinkA=1, shrinkB=3))
+    ax.plot([0, x0], [0, 0], ":", color="#555", lw=0.9)
+    ax.text(x0 * 0.5, 0.05, r"$x_0$", fontsize=10, ha="center")
+    ax.text(0.02, -0.42,
+            f"ratio = {rho:.6f}\n" + r"$u=2x_0/\mathrm{ratio}$",
+            transform=ax.transData, fontsize=9.5, linespacing=1.6,
+            bbox=dict(fc="#fff8e1", ec="none", pad=3))
+    ax.set_xlim(-0.15, 1.45)
+    ax.set_ylim(-0.55, 0.55)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(r"(c) _c 落弧：大层下弧（红）上找到外尖 $P'$", fontsize=10.5)
+
+    fig.tight_layout()
+    save(fig, "fig10-oval-center-mode.png")
+
+
 if __name__ == "__main__":
     fig1_arc_anatomy()
     fig2_arc_regimes()
@@ -775,3 +857,4 @@ if __name__ == "__main__":
     fig8_flower_3d()
     fig3_lens_anatomy()
     fig9_oval_multilayer()
+    fig10_oval_center_mode()
