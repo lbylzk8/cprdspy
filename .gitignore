@@ -20,8 +20,9 @@ examples/images/
 # Ignore all .history files completely
 .history/
 
-# 本地工具/调试杂物，不入库
-.claude/
+# 本地工具/调试杂物，不入库（.claude/skills 例外，随仓库共享）
+.claude/*
+!.claude/skills/
 .dsh-acl-recovery/
 debug.log
 _probe.py
