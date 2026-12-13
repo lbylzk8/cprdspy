@@ -20,7 +20,9 @@
 
 **cprdspy** 就是从这里出发的：把圆、弧、螺线、花朵当作几何的字母表，再把「旋转」本身提炼成可计算、可分解、可复现的内核。你既可以一行代码画一朵对称花，也可以把一串采样点丢进来，让库反推出它背后藏着的旋转原子。
 
-**0.3.5** 是这个想法的一次大跨步：新增 **Rotor 旋转内核**、**Motion 运动内核** 与 **Motion-Rotor 统一内核**，重写了 **Cycloid 摆线家族**，并给花朵加上了「任意宽度」的四个变体。下面逐一展开。
+**0.3.8** 把「旋转」推到了它的终点：**任意图形**都能变成花瓣——一行点集、一段贝塞尔、一条心形线、一笔海龟轨迹，经过 `shape_petal` → `shape_orbit` → `shape_flowers` 三步，就开成一朵多层花。层与层之间不再需要为每种花瓣重推公式，「咬合」比值由一条射线量出来。这一版还把海龟笔迹直接接进了旋转管线。
+
+往前一版 **0.3.7** 让海龟跑上三种画布（matplotlib / Qt / 浏览器），并补齐了椭圆花的中心汇聚模式 `_c` 与填充全家桶。
 
 ## 安装
 
@@ -46,6 +48,21 @@ pip install -e .
 
 ```python
 import matplotlib.pyplot as plt
+import numpy as np
+from cprdspy import shape_petal_mpl, shape_flowers_mpl
+
+# 0.3.8 玩法：把一条任意曲线转成一朵多层花
+t = np.linspace(0, np.pi, 800)
+leaf = np.stack([t, 0.95 * np.sin(t) * (1 - 0.35 * np.cos(t))], axis=-1)
+
+petal = shape_petal_mpl(leaf, symmetrize=True)        # 任意图形 → 单位花瓣
+shape_flowers_mpl(petal, N=9, M=3, fill=True,
+                  alpha=0.45, color="#2a9d8f")         # → 9 瓣 × 3 层
+plt.show()
+```
+
+```python
+import matplotlib.pyplot as plt
 from cprdspy import flowers_mpl
 
 # 经典玩法：一朵 16 层旋转对称花
@@ -61,9 +78,186 @@ comp = make_rotor([1, 0.5, 0.3], [5, -7, 11])
 rotor_plot_mpl(comp, color_by="arc_length", cmap="plasma", linewidth=2)
 ```
 
-## 0.3.5 新版图
+## 0.3.8 新特性：任意图形，转成一朵花
 
-| 新模块 | 一句话 | 你能拿它做什么 |
+![旋转管线](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotation-pipeline.png)
+
+以前画花是「一族一个函数」：`flowers` 的花瓣是固定圆弧，`oval_petal` 的花瓣是两个椭圆的交，形状写死在公式里。想换一种花瓣，就得重推一遍几何、重解一遍层间比值、再重写一遍画法。
+
+`rotation` 换了组织方式：**把图形降维成点集，剩下全是纯变换**。
+
+```
+source ──P1──►  Shape  ──P2──►  (N, K, 2)  ──P3──►  (M, N, K, 2)  ──render──►  Artist
+        shape_petal      shape_orbit          shape_flowers
+```
+
+只有最后一步碰 matplotlib。于是「换花瓣」退化成「换 P1 的输入」，P2/P3 一行不改。
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from cprdspy.CPR_matplotlib.rotation import shape_flowers, shape_petal
+
+# 心形线：闭合、非凸、根本不是花瓣——这就是"任意图形"的意思
+t = np.linspace(0, 2 * np.pi, 2000)
+heart = np.stack([
+    16 * np.sin(t) ** 3,
+    13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t),
+], axis=-1) / 16
+
+petal = shape_petal(heart, center="centroid")      # P1：定心 · 定轴 · 单位化
+shape_flowers(petal, N=11, M=4, fill=True, alpha=0.25,
+              color=["#fff3b0", "#ffb703", "#4cc9f0", "#4361ee"])
+plt.show()
+```
+
+### P1：任意图形 → 花瓣
+
+![任意图形画廊](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotation-gallery.png)
+
+`shape_petal` 吃四种输入：参数曲线 `f(t)`、点集 `(K, 2)`、复数数组、或已经规范化好的 `Shape`（幂等）。它在需要时把开放曲线对称闭合，然后做弧长重采样、定心、把尖端转到 `+x`、缩放到 `r_tip = 1`。做完之后，任何图形都站在同一条起跑线上：
+
+```python
+import numpy as np
+from cprdspy.CPR_matplotlib.rotation import shape_petal, shape_reg_ratio
+
+leaf = lambda t: np.stack([t, 0.95 * np.sin(t) * (1 - 0.35 * np.cos(t))], axis=-1)
+
+petal = shape_petal(leaf, t_range=(0, np.pi), symmetrize=True)
+print(petal.tip)                          # [1. 0.]，尖端已转到 +x
+print(shape_reg_ratio(petal, N=9))        # 自动算出的层间缩放比
+```
+
+`center` 是最容易踩的一个参数：`"anchor"`（默认，原点即花心）、`"bbox"`（包围盒中心）、`"centroid"`（面积质心）、或直接给 `(x, y)`。开放曲线加 `symmetrize=True`，会关于首尾连线镜像成闭合花瓣——一条摆线拱、一段贝塞尔、一条螺线，镜像之后都能当花瓣用。
+
+### P2 / P3：转一圈，再叠几层
+
+![三种挂载](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotation-mounts.png)
+
+`shape_orbit` 把一片花瓣绕原点均布成 `N` 片；`shape_flowers` 再把这一圈按层缩放、错位，叠成 `M` 层。层间比值 `ratio` 不传时**自动算**：本层瓣尖要正好落在上一层相邻花瓣的边界上，本质是沿 `θ_tip − δ` 方向打一条射线、量出边界半径 `r_b`，于是 `ratio = R_tip / r_b`。不依赖"花瓣是椭圆"这个闭式，对任意轮廓都成立。
+
+三种经典挂载被收进了一个 `offset` 旋钮：
+
+| 挂载 | `offset` | 效果 |
+|---|---|---|
+| 星形 | `0` | 花瓣跨过花心，中心互相穿越 |
+| 放射 | `0 < offset` | 花瓣整体外推，中心留洞 |
+| 中心汇聚 | `1` | 内瓣尖落在原点，向外张开 |
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from cprdspy.CPR_matplotlib.rotation import shape_flowers, shape_petal
+
+t = np.linspace(0, 2 * np.pi, 1200)
+petal = shape_petal(np.stack([2 * np.cos(t), np.sin(t)], axis=-1))
+
+fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+for ax, (offset, title) in zip(axes, [(0.0, "星形"), (0.5, "放射"), (1.0, "中心汇聚")]):
+    shape_flowers(petal, N=6, M=2, offset=offset, fill=True,
+                  alpha=0.3, color="#4cc9f0", ax=ax)
+    ax.set_title(title)
+plt.show()
+```
+
+`fill=True` 走 `PolyCollection`，`False` 走 `LineCollection`；`M×N` 片花瓣合成**一个**集合对象，只有一次 draw call。颜色可以单色、逐层（长度 `M`）或逐片（长度 `M*N`），绘制时按半径从大到小落笔，小花瓣不会被大花瓣盖住。
+
+### 开放曲线：风车，还是花瓣
+
+![开放曲线](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotation-open.png)
+
+螺旋、摆线、贝塞尔本身是**开口**的，两种画法各有用处：
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from cprdspy.CPR_matplotlib.rotation import shape_flowers, shape_petal
+
+t = np.linspace(0, 4, 1500)
+r = 0.18 + 0.22 * t
+coil = np.stack([r * np.cos(t), r * np.sin(t)], axis=-1)   # 开放螺旋
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 4.5))
+
+pinwheel = shape_petal(coil, closed=False)                 # 保留开口
+shape_flowers(pinwheel, N=6, M=1, color="#f4a261", ax=axes[0])
+axes[0].set_title("closed=False → 风车")
+
+petal = shape_petal(coil, symmetrize=True)                 # 镜像闭合
+shape_flowers(petal, N=6, M=2, color="#2a9d8f", ax=axes[1])
+axes[1].set_title("symmetrize=True → 花瓣")
+plt.show()
+```
+
+`closed=False` 之后，Shape 记着自己的开口状态：不补首尾那条弦、尖端取较远的端点、也不强制逆时针。这个标记会跟着 `shape_translate` / `shape_rotate` / `shape_reflect` / `shape_scale` 一路传下去，不会在某一环被悄悄闭合。
+
+### 和海龟绘图（Move）握手
+
+![海龟花瓣](https://raw.githubusercontent.com/lbylzk8/cprdspy/master/docs/images/readme/rotation-move.png)
+
+`cprdspy.CPR_matplotlib.Move` 的坐标本来就是数学坐标，和 rotation 完全一致，差的只是最后一步：它把轨迹画到画布上，rotation 要一串点。`shape_from_move` 补的正是这一步——你只写「一片花瓣怎么画」：
+
+```python
+import matplotlib.pyplot as plt
+from cprdspy.CPR_matplotlib.rotation import shape_flowers, shape_from_move
+
+
+def leaf(m):                      # m 是海龟：circle / forward / left ...
+    m.circle(45, 90)
+    m.forward(30)
+    m.left(90)
+    m.circle(60, 120)
+
+
+petal = shape_from_move(leaf, symmetrize=True)     # 海龟一笔 → Shape
+shape_flowers(petal, N=8, M=3, fill=True, alpha=0.35, color="#2a9d8f")
+plt.show()
+```
+
+桥接在 `_goto` 处按落笔 / 抬笔分段录点，所以 `penup(); goto(...)` 的跳转不会被记成顶点；`stroke=None` 自动取最长的一笔，画辅助线时不用数下标。也可以传 `move_class=cprdspy.move.Move`，把海龟切到 0.3.7 的三后端实现。
+
+### rotation API 一览
+
+| 层 | 函数 | 作用 |
+|---|---|---|
+| P1 | `shape_petal` / `as_shape` / `Shape` | 任意图形 → 规范化花瓣（封闭曲线或开放曲线） |
+| 变换 | `shape_translate` / `shape_rotate` / `shape_reflect` / `shape_scale` | 平移 / 旋转 / 镜像 / 拉伸，`Shape` 进 `Shape` 出，点集进点集出 |
+| P2 | `shape_orbit` | 一片 → 绕原点均布的 N 片，返回 `(N, K, 2)` |
+| P3 | `shape_flowers` / `layer_scales` | N 片 × M 层的整花，返回 `(M, N, K, 2)` |
+| 比值 | `shape_reg_ratio` / `boundary_radius` | 自动"咬合"的层间缩放比 / 任意方向的边界半径 |
+| 桥接 | `shape_from_move` / `move_strokes` | 海龟命令 / 笔画 → Shape |
+| 底层 | `as_points` / `rotate_points` / `reflect_points` / `scale_points` / `translate_points` / `apply_matrix` / `signed_area` / `centroid` / `close_points` / `resample_points` / `rotation_matrix` | 弧度制点集工具，可单独使用 |
+
+角度约定分两层：`shape_*` / `shape_orbit` / `shape_flowers` 默认**角度制**（与 Flowers 家族一致），`points.py` 底层默认**弧度**（与 numpy 一致），两层都有 `use_degree` 开关。
+
+> 完整参数表、`offset` 的边界条件、常见错误与五个配方见 [rotation/README.md](cprdspy/CPR_matplotlib/rotation/README.md)；数学推导见 [任意图形的旋转几何](docs/rotation-arbitrary-shape.md)。配图由 `tools/gen_readme_rotation_figs.py` 生成，可复现。
+
+## 0.3.7：海龟跑上三种画布
+
+`cprdspy.move` 是一份后端无关的海龟实现，过程式 API（`fd` / `lt` / `circle` / `done` …）与标准库同名：
+
+```python
+from cprdspy.move import Move, done
+
+m = Move(backend="matplotlib")     # 也可 "qt" / "web"
+m.speed(0)
+for _ in range(36):
+    m.forward(120)
+    m.left(170)
+done()
+```
+
+| 后端 | 说明 | 额外依赖 |
+|---|---|---|
+| `matplotlib` | 默认；静态 / notebook 友好，可并入已有 Figure/Axes | 无 |
+| `qt` | PySide6 窗口：脏区重绘、抗锯齿、HiDPI、原生键鼠 | `pip install cprdspy[qt]` |
+| `web` | 本地 HTTP + SSE 驱动浏览器 Canvas，支持交互，`save_html()` 导出独立 HTML | 无 |
+
+原有的 `cprdspy.CPR_matplotlib.Move` 保持不变，细节见 [move 后端文档](docs/move_backends.md)。
+
+## 0.3.5 的内核：Rotor / Motion / Cycloid / Flowers
+
+| 模块 | 一句话 | 你能拿它做什么 |
 |---|---|---|
 | **Rotor** | 把「旋转」变成一等公民 | 2D / 3D / Clifford 转子组合、速度曲率挠率、渐变绘图 |
 | **Motion** | 闭式运动学 + 稀疏反编译 | 玫瑰线 / 李萨如 / 外摆线预设，采样点反推转子 |
@@ -232,12 +426,13 @@ from cprdspy import 花, 圆, 弧, 画板, 是, 否
 
 # 新模块：顶层直接按原名导出
 from cprdspy import make_rotor, rotor_plot_mpl
+from cprdspy import shape_petal_mpl, shape_flowers_mpl, Shape
 from cprdspy.motion import rose, decompose
 from cprdspy.motion_rotor import HybridAtom, torus_knot
 ```
 
-顶层 `cprdspy.__all__` 目前共 **392** 个名字：经典 plotly 版（原名）、`_mpl` 版、`_plt` 版、
-中文接口（原名）、以及 rotor / motion / motion_rotor 内核。三个后缀可以并排使用：
+顶层 `cprdspy.__all__` 目前共 **417** 个名字：经典 plotly 版（原名）、`_mpl` 版、`_plt` 版、
+中文接口（原名），以及 rotor / motion / motion_rotor / rotation 内核。三个后缀可以并排使用：
 
 ```python
 import cprdspy
@@ -289,13 +484,16 @@ reset_config()
 ```
 cprdspy/
 ├── cprdspy/
-│   ├── __init__.py              # 顶层 API 导出（392 个名字：原名 / _mpl / _plt / 中文）
+│   ├── __init__.py              # 顶层 API 导出（417 个名字：原名 / _mpl / _plt / 中文）
 │   ├── config.py                # 全局配置系统
 │   ├── rotor/                   # 旋转内核：2D / 3D / Clifford
 │   ├── motion/                  # 运动内核：闭式运动学 + 稀疏反编译
 │   ├── motion_rotor/            # 统一内核：HybridAtom = ODE 解 + SO(n) 轨道
+│   ├── move/                    # 三后端海龟：matplotlib / Qt / 浏览器
 │   ├── CPR_matplotlib/          # 经典绘图模块（_mpl）
 │   │   ├── Flowers/             #   花朵（含 flowers_any 任意宽度系列）
+│   │   ├── rotation/            #   任意图形 → 花瓣 → 多层花（P1 / P2 / P3）
+│   │   ├── Move/                #   matplotlib 版海龟（rotation 的桥接来源）
 │   │   ├── Circles/  Arcs/  Spirals/  Waves/  Stars/  Dots/  Lines/
 │   │   └── Cycloid/             #   摆线 / 环面螺旋 / 傅里叶外摆线
 │   ├── CPR_plotly/              # Plotly 绘图模块（原名导出）
@@ -304,6 +502,7 @@ cprdspy/
 ├── cprds-js/                    # 与 Python 端形态学对齐的 JS 子项目
 ├── docs/                        # 文档与 README 配图
 ├── examples/                    # 示例 Notebook
+├── tools/                       # 文档校验与配图生成脚本
 └── tests/                       # 单元测试
 ```
 
@@ -315,11 +514,12 @@ cprdspy/
 
 | 后端 | 总览 | 子目录 |
 |---|---|---|
-| matplotlib（`_mpl`） | [CPR_matplotlib](cprdspy/CPR_matplotlib/README.md) | [Circles](cprdspy/CPR_matplotlib/Circles/README.md) · [Arcs](cprdspy/CPR_matplotlib/Arcs/README.md) · [Spirals](cprdspy/CPR_matplotlib/Spirals/README.md) · [Waves](cprdspy/CPR_matplotlib/Waves/README.md) · [Stars](cprdspy/CPR_matplotlib/Stars/README.md) · [Dots](cprdspy/CPR_matplotlib/Dots/README.md) · [Lines](cprdspy/CPR_matplotlib/Lines/README.md) · [Flowers](cprdspy/CPR_matplotlib/Flowers/README.md) · [Cycloid](cprdspy/CPR_matplotlib/Cycloid/README.md) · [Move](cprdspy/CPR_matplotlib/Move/README.md) |
+| matplotlib（`_mpl`） | [CPR_matplotlib](cprdspy/CPR_matplotlib/README.md) | [Circles](cprdspy/CPR_matplotlib/Circles/README.md) · [Arcs](cprdspy/CPR_matplotlib/Arcs/README.md) · [Spirals](cprdspy/CPR_matplotlib/Spirals/README.md) · [Waves](cprdspy/CPR_matplotlib/Waves/README.md) · [Stars](cprdspy/CPR_matplotlib/Stars/README.md) · [Dots](cprdspy/CPR_matplotlib/Dots/README.md) · [Lines](cprdspy/CPR_matplotlib/Lines/README.md) · [Flowers](cprdspy/CPR_matplotlib/Flowers/README.md) · [Cycloid](cprdspy/CPR_matplotlib/Cycloid/README.md) · [rotation](cprdspy/CPR_matplotlib/rotation/README.md) · [Move](cprdspy/CPR_matplotlib/Move/README.md) |
 | plotly（`_plt`） | [CPR_plotly1](cprdspy/CPR_plotly1/README.md) | [Arcs](cprdspy/CPR_plotly1/Arcs/README.md) · [Circles](cprdspy/CPR_plotly1/Circles/README.md) · [Dots](cprdspy/CPR_plotly1/Dots/README.md) · [Flowers](cprdspy/CPR_plotly1/Flowers/README.md) · [Lines](cprdspy/CPR_plotly1/Lines/README.md) · [Spirals](cprdspy/CPR_plotly1/Spirals/README.md) · [Stars](cprdspy/CPR_plotly1/Stars/README.md) · [Waves](cprdspy/CPR_plotly1/Waves/README.md) |
 | plotly 早期版（原名） | [CPR_plotly](cprdspy/CPR_plotly/README.md) | [Arcs](cprdspy/CPR_plotly/Arcs/README.md) · [Circles](cprdspy/CPR_plotly/Circles/README.md) · [Dots](cprdspy/CPR_plotly/Dots/README.md) · [Flowers](cprdspy/CPR_plotly/Flowers/README.md) · [Lines](cprdspy/CPR_plotly/Lines/README.md) · [Spheres](cprdspy/CPR_plotly/Spheres/README.md) · [Spirals](cprdspy/CPR_plotly/Spirals/README.md) · [Stars](cprdspy/CPR_plotly/Stars/README.md) · [Waves](cprdspy/CPR_plotly/Waves/README.md) |
 | 中文接口 | [CPR_cn](cprdspy/CPR_cn/README.md) | 圆 / 弧 / 花 / 点 / 线 / 螺旋 / 波 / 星 |
 | 计算内核 | [rotor](cprdspy/rotor/README.md) · [motion](cprdspy/motion/README.md) · [motion_rotor](cprdspy/motion_rotor/README.md) | — |
+| 海龟绘图 | [move](cprdspy/move/README.md) · [move 后端](docs/move_backends.md) | — |
 | 应用与 JS | [Web_App](cprdspy/Web_App/README.md) · [CPR_Dashborad](cprdspy/CPR_Dashborad/README.md) · [CPR_3D](cprdspy/CPR_3D/README.md) · [cprds-js](cprds-js/README.md) · [CPR_js](cprdspy/CPR_js/README.md) | — |
 
 包内导航（按目录看全部 README）：[cprdspy/README.md](cprdspy/README.md)。

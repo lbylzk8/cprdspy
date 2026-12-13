@@ -196,6 +196,40 @@ from .CPR_matplotlib.Flowers.flower_fill import (
     oval_flowers_c_reg_fill as oval_flowers_c_reg_fill_mpl,
     oval_flowers_c_rot_fill as oval_flowers_c_rot_fill_mpl,
 )
+
+# 图形变换与叠层成花（matplotlib）——P1 图形 → P2 旋转 → P3 叠层
+from .CPR_matplotlib.rotation import (
+    Shape as Shape,
+    shape_petal as shape_petal_mpl,
+    as_shape as as_shape_mpl,
+    shape_translate as shape_translate_mpl,
+    shape_rotate as shape_rotate_mpl,
+    shape_reflect as shape_reflect_mpl,
+    shape_scale as shape_scale_mpl,
+    shape_orbit as shape_orbit_mpl,
+    shape_flowers as shape_flowers_mpl,
+    shape_reg_ratio as shape_reg_ratio_mpl,
+    layer_scales as layer_scales_mpl,
+    shape_from_move as shape_from_move_mpl,
+    move_strokes as move_strokes_mpl,
+    as_points as as_points_mpl,
+    rotation_matrix as rotation_matrix_mpl,
+    translate_points as translate_points_mpl,
+    rotate_points as rotate_points_mpl,
+    reflect_points as reflect_points_mpl,
+    scale_points as scale_points_mpl,
+    apply_matrix as apply_matrix_mpl,
+    signed_area as signed_area_mpl,
+    centroid as centroid_mpl,
+    close_points as close_points_mpl,
+    resample_points as resample_points_mpl,
+    boundary_radius as boundary_radius_mpl,
+)
+
+# 海龟绘图：move = 三后端新包；Move_mpl = CPR_matplotlib 那份 matplotlib 专用实现
+from . import move as move
+from .CPR_matplotlib.Move.move import Move as Move_mpl
+
 from .CPR_matplotlib.Waves.wave import (
     wave as wave_mpl,
     wave_fill as wave_fill_mpl,
@@ -708,6 +742,35 @@ __all__ = [
     "oval_flowers_c_fill_mpl",
     "oval_flowers_c_reg_fill_mpl",
     "oval_flowers_c_rot_fill_mpl",
+    # 图形变换与叠层成花：P1 图形 → P2 旋转 → P3 叠层
+    "Shape",
+    "shape_petal_mpl",
+    "as_shape_mpl",
+    "shape_translate_mpl",
+    "shape_rotate_mpl",
+    "shape_reflect_mpl",
+    "shape_scale_mpl",
+    "shape_orbit_mpl",
+    "shape_flowers_mpl",
+    "shape_reg_ratio_mpl",
+    "layer_scales_mpl",
+    "shape_from_move_mpl",
+    "move_strokes_mpl",
+    "as_points_mpl",
+    "rotation_matrix_mpl",
+    "translate_points_mpl",
+    "rotate_points_mpl",
+    "reflect_points_mpl",
+    "scale_points_mpl",
+    "apply_matrix_mpl",
+    "signed_area_mpl",
+    "centroid_mpl",
+    "close_points_mpl",
+    "resample_points_mpl",
+    "boundary_radius_mpl",
+    # 海龟绘图：move = 三后端新包；Move_mpl = CPR_matplotlib 的 matplotlib 版
+    "move",
+    "Move_mpl",
     # 星形模块 (matplotlib)
     "star_mpl",
     "stars_mpl",
@@ -937,4 +1000,4 @@ if "RotorClifford" in globals():
     __all__ += ["RotorClifford", "RotorCliffordComposition"]
 
 # 版本信息
-__version__ = "0.3.7"
+__version__ = "0.3.8"

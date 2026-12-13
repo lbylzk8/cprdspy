@@ -2,7 +2,7 @@
 
 > 顶层入口：`cprdspy.<fn>_mpl`（如 `cprdspy.circle_mpl`、`cprdspy.flowers_mpl`、`cprdspy.arc_rotate_mpl`）
 > 子包路径：`cprdspy.CPR_matplotlib.<子目录>.<模块>.<函数>`（如 `cprdspy.CPR_matplotlib.Circles.circle.circle`）
-> 相关：[Circles](Circles/README.md) · [Arcs](Arcs/README.md) · [Dots](Dots/README.md) · [Lines](Lines/README.md) · [Stars](Stars/README.md) · [Waves](Waves/README.md) · [Flowers](Flowers/README.md) · [Spirals](Spirals/README.md) · [Cycloid](Cycloid/README.md) · [Move](Move/README.md)
+> 相关：[Circles](Circles/README.md) · [Arcs](Arcs/README.md) · [Dots](Dots/README.md) · [Lines](Lines/README.md) · [Stars](Stars/README.md) · [Waves](Waves/README.md) · [Flowers](Flowers/README.md) · [Spirals](Spirals/README.md) · [Cycloid](Cycloid/README.md) · [rotation](rotation/README.md) · [Move](Move/README.md)
 
 ## 这个目录是什么
 
@@ -10,7 +10,7 @@
 
 在 CPR 体系里的位置：CPR 的底层是"旋转"这个动作（`rotor` / `motion` 内核），中间层是几何字母表（本目录的圆、弧、点、线、星、波、花、螺线、摆线），最上层才是具体作品。本目录负责把中间层落到**静态、可发表**的 2D 图上：没有动画、没有交互、没有浏览器，一张 `fig` 一条 `savefig` 就能进论文或海报。
 
-子目录一共 10 个：
+子目录一共 11 个：
 
 | 子目录 | 定位 | 公开函数数 |
 |---|---|---|
@@ -23,6 +23,7 @@
 | [Flowers](Flowers/README.md) | 花朵、花瓣、任意宽度花 | 花瓣/花一族 |
 | [Spirals](Spirals/README.md) | 对数螺线、n 臂螺线、马蹄莲 | 5 |
 | [Cycloid](Cycloid/README.md) | 摆线、环面结、傅里叶外摆线 | 摆线一族 |
+| [rotation](rotation/README.md) | 任意图形 → 花瓣 → 多层花（P1/P2/P3） | `shape_*` 前缀 |
 | [Move](Move/README.md) | matplotlib 版海龟绘图（动画/画布） | `move_*` 前缀 |
 
 ## 三套实现对照（最容易卡住的地方）
@@ -55,7 +56,7 @@ print(type(fig_obj).__name__, type(traces).__name__, len(traces), type(line).__n
 1. **经典版只覆盖了一部分名字**。`cprdspy.circle` 存在，但 `cprdspy.star`、`cprdspy.n_dots`、`cprdspy.wave` 都**不存在**——它们只有 `_plt` / `_mpl` 版本。
 2. **签名不一样**。经典 `circle(center, radius, ...)` 前两个是必填；`_plt` / `_mpl` 是 `circle(radius=1, color="#0F0", ...)`，圆心叫 `center` 且有默认值。
 3. **`_mpl` 不返回 Figure**。绝大多数函数画完就返回 `None`；少数返回 `Line2D`（`circle`、`arc(return_arc=True)`、`oval_arc`）、`PathCollection`（`draw_dots`）或 `list[Line2D]`（`draw_lines` 统一色时）。
-4. 顶层 `cprdspy.__all__` 共 **392** 个名字，其中 `_mpl` 后缀 101 个、`_plt` 后缀 65 个；中文接口在 `CPR_cn`（原名，与子包同对象）。
+4. 顶层 `cprdspy.__all__` 共 **417** 个名字，其中 `_mpl` 后缀 126 个、`_plt` 后缀 65 个；中文接口在 `CPR_cn`（原名，与子包同对象）。
 
 ## 30 秒跑通
 
@@ -198,5 +199,6 @@ plt.show()
 - [Flowers](Flowers/README.md) — 花朵与花瓣
 - [Spirals](Spirals/README.md) — 对数螺线与 n 臂螺线
 - [Cycloid](Cycloid/README.md) — 摆线与环面结
+- [rotation](rotation/README.md) — 任意图形 → 花瓣 → 多层花（P1/P2/P3）
 - [Move](Move/README.md) — matplotlib 海龟绘图
 - [仓库根 README](../../README.md) — 安装、Rotor / Motion 内核、版本变化

@@ -1,7 +1,7 @@
 # cprdspy 包内导航
 
-这个目录是 `cprdspy` 的源码根。顶层 `cprdspy/__init__.py` 一共导出 **392** 个名字，
-按来源分成五组，命名规则如下：
+这个目录是 `cprdspy` 的源码根。顶层 `cprdspy/__init__.py` 一共导出 **417** 个名字，
+按来源分成六组，命名规则如下：
 
 | 组 | 来源 | 顶层名字形态 | 例 |
 |---|---|---|---|
@@ -10,6 +10,7 @@
 | plotly1 版 | `CPR_plotly1/` | 去掉 `_plotly` 再加 `_plt` | `flowers_plt`（= `flowers_plotly`） |
 | 中文接口 | `CPR_cn/` | 原名（中文） | `花`、`圆`、`画板`、`是` |
 | 计算内核 | `rotor/`、`motion/`、`motion_rotor/` | 原名 / 带模块前缀 | `make_rotor`、`motion_decompose`、`HybridAtom` |
+| 变换与海龟 | `CPR_matplotlib/rotation/`、`move/` | 原名 / 原名 + `_mpl` | `Shape`、`shape_flowers_mpl`、`move`、`Move_mpl` |
 
 ## 目录索引
 
@@ -25,7 +26,9 @@
 | [CPR_matplotlib/Lines/](CPR_matplotlib/Lines/README.md) | 连线 / 完全图 / 梅塔特隆立方体 | [README](CPR_matplotlib/Lines/README.md) |
 | [CPR_matplotlib/Flowers/](CPR_matplotlib/Flowers/README.md) | 花瓣 / 花朵 / 任意宽度花瓣 / 椭圆花瓣 | [README](CPR_matplotlib/Flowers/README.md) |
 | [CPR_matplotlib/Cycloid/](CPR_matplotlib/Cycloid/README.md) | 摆线族 / 环面 / 环面纽结 / 傅里叶外摆线 | [README](CPR_matplotlib/Cycloid/README.md) |
+| [CPR_matplotlib/rotation/](CPR_matplotlib/rotation/README.md) | 任意图形 → 花瓣 → 多层花（P1/P2/P3、自动咬合 ratio） | [README](CPR_matplotlib/rotation/README.md) |
 | [CPR_matplotlib/Move/](CPR_matplotlib/Move/README.md) | 海龟式画笔（turtle 风格动画） | [README](CPR_matplotlib/Move/README.md) |
+| [move/](move/README.md) | 后端无关海龟：matplotlib / Qt / 浏览器 | [README](move/README.md) |
 | [CPR_plotly/](CPR_plotly/README.md) | 早期 plotly 实现（config 驱动，原名导出） | [总览](CPR_plotly/README.md) |
 | [CPR_plotly1/](CPR_plotly1/README.md) | 完整 plotly 几何集（`_plt` 后缀） | [总览](CPR_plotly1/README.md) |
 | [CPR_cn/](CPR_cn/README.md) | 中文接口（函数名、参数名都是中文） | [README](CPR_cn/README.md) |

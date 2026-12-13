@@ -5,6 +5,7 @@ cprdspy.CPR_matplotlib — Matplotlib 绘图模块
   - 圆形 (Circles)    · 弧线 (Arcs)      · 螺旋线 (Spirals)
   - 花朵 (Flowers)    · 点阵 (Dots)       · 线条 (Lines)
   - 波形 (Waves)      · 星形 (Stars)       · 海龟绘图 (Move)
+  - 图形变换与叠层成花 (rotation)
 
 Move 子模块（由 turtle.py 改写的 matplotlib 动画版）的公开名字
 统一以 ``move_`` 前缀导出，例如 ``move_Move``、``move_forward``、
@@ -142,6 +143,35 @@ from .Cycloid import (
     fourier_reconstruct,
     curvature_torsion,
     plot_curvature,
+)
+
+# 任意图形的变换与叠层成花（rotation 包）：P1 图形 → P2 旋转 → P3 叠层
+from .rotation import (
+    Shape,
+    as_points,
+    as_shape,
+    apply_matrix,
+    boundary_radius,
+    centroid,
+    close_points,
+    layer_scales,
+    move_strokes,
+    reflect_points,
+    resample_points,
+    rotate_points,
+    rotation_matrix,
+    scale_points,
+    shape_flowers,
+    shape_from_move,
+    shape_orbit,
+    shape_petal,
+    shape_reflect,
+    shape_reg_ratio,
+    shape_rotate,
+    shape_scale,
+    shape_translate,
+    signed_area,
+    translate_points,
 )
 
 # Move — 图形类（matplotlib 海龟绘图，统一 move_ 前缀）
@@ -547,4 +577,30 @@ __all__ = [
     "move_done",
     "move_Terminator",
     "move_TurtleGraphicsError",
+    # rotation — 图形变换与叠层成花
+    "Shape",
+    "shape_petal",
+    "as_shape",
+    "shape_translate",
+    "shape_rotate",
+    "shape_reflect",
+    "shape_scale",
+    "shape_orbit",
+    "shape_flowers",
+    "shape_reg_ratio",
+    "layer_scales",
+    "shape_from_move",
+    "move_strokes",
+    "as_points",
+    "rotation_matrix",
+    "translate_points",
+    "rotate_points",
+    "reflect_points",
+    "scale_points",
+    "apply_matrix",
+    "signed_area",
+    "centroid",
+    "close_points",
+    "resample_points",
+    "boundary_radius",
 ]
